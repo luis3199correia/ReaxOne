@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Resend } from 'resend';
 import { SettingsService, PublicSettings } from '../settings/settings.service';
 import { PICKUP_ADDRESS, PICKUP_MAPS_URL, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl } from '../orders/pickup';
+import { GOOGLE_REVIEW_URL } from '../reviews/google-reviews';
 
 const PAYMENT_LABELS: Record<string, string> = {
   MBWAY:         'MB Way',
@@ -64,6 +65,16 @@ function notesBlock(notes?: string | null): string {
   return `<div style="background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:16px;margin:20px 0;">
     <p style="font-size:13px;color:#888;margin:0 0 8px;font-weight:bold;">NOTAS DA ENCOMENDA</p>
     <p style="font-size:14px;color:#333;margin:0;line-height:1.6;white-space:pre-wrap;">${escapeHtml(notes)}</p>
+  </div>`;
+}
+
+/** Botão "Avalie-nos no Google" (Perfil da Empresa). */
+function googleReviewBlock(): string {
+  return `<div style="text-align:center;margin:24px 0;">
+    <a href="${GOOGLE_REVIEW_URL}" target="_blank" rel="noopener noreferrer"
+       style="display:inline-block;background:#0F0F0F;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 24px;border-radius:999px;">
+      ⭐ Avalie-nos no Google
+    </a>
   </div>`;
 }
 
@@ -283,6 +294,7 @@ export class MailService {
 
             ${notesBlock(order.notes)}
             ${paymentInstructions}
+            ${googleReviewBlock()}
             ${this.contactBlock(settings)}
             ${this.footer()}
           </div>

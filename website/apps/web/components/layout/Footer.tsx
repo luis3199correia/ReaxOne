@@ -1,8 +1,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import Image from 'next/image';
-import { Instagram } from 'lucide-react';
+import { Instagram, Star } from 'lucide-react';
 import { OPEN_CONSENT_EVENT } from '@/lib/analytics';
+import { GOOGLE_REVIEW_URL } from '@/lib/googleBusiness';
 
 
 export default function Footer() {
@@ -32,6 +33,15 @@ export default function Footer() {
             >
               <Instagram className="w-4 h-4" />
               @reax.one
+            </a>
+            <a
+              href={GOOGLE_REVIEW_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:border-brand-green hover:text-brand-green transition-colors"
+            >
+              <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+              {t('review_us')}
             </a>
           </div>
 

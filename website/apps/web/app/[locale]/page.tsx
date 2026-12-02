@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { fetchPublicSettings } from '@/lib/settings';
 import { localeAlternates } from '@/lib/seo';
+import GoogleReviews from '@/components/home/GoogleReviews';
 
 export async function generateMetadata({
   params,
@@ -191,6 +192,9 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* ── REVIEWS DO GOOGLE ── */}
+      <GoogleReviews locale={locale} />
 
       {/* ── ATTACK THE MOMENT ── */}
       <section className="bg-brand-dark py-20 px-6 overflow-hidden relative">

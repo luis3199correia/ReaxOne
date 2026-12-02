@@ -13,6 +13,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { SettingsModule } from './settings/settings.module';
 import { DiscountsModule } from './discounts/discounts.module';
 import { PromotionsModule } from './promotions/promotions.module';
+import { ReviewsModule } from './reviews/reviews.module';
 import { throttlerOptions } from './throttle.config';
 
 @Module({
@@ -30,6 +31,7 @@ import { throttlerOptions } from './throttle.config';
     SettingsModule,
     DiscountsModule,
     PromotionsModule,
+    ReviewsModule,
   ],
   // Rate limiting global (ver throttle.config.ts)
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

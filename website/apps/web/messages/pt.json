@@ -31,6 +31,11 @@
     "lifestyle_desc": "Os ressaltos imprevisíveis das bolas de reação ReaxOne desafiam a reação, a coordenação e a agilidade. Do treino desportivo às atividades na escola ou em família, cada lançamento é uma oportunidade para aprender através do movimento.",
     "know_brand": "Conhecer a marca",
     "community_label": "Comunidade",
+    "reviews_label": "Avaliações",
+    "reviews_title": "O que dizem os clientes",
+    "reviews_count": "{count, plural, one {# avaliação} other {# avaliações}} no Google",
+    "reviews_see_all": "Ver todas no Google",
+    "reviews_write": "Deixar uma avaliação",
     "lifestyle_alt": "ReaxOne lifestyle"
   },
   "shop": {
@@ -283,6 +288,7 @@
   },
   "footer": {
     "tagline": "Equipamento desportivo para quem leva o treino a sério.",
+    "review_us": "Avalie-nos no Google",
     "shop_heading": "Loja",
     "all_products": "Todos os produtos",
     "equipment": "Equipamento",

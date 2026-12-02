@@ -31,6 +31,11 @@
     "lifestyle_desc": "The unpredictable bounces of ReaxOne reaction balls challenge reaction speed, coordination and agility. From sports training to school activities and family play, every throw is an opportunity to learn through movement.",
     "know_brand": "Discover ReaxOne",
     "community_label": "Community",
+    "reviews_label": "Reviews",
+    "reviews_title": "What customers say",
+    "reviews_count": "{count, plural, one {# review} other {# reviews}} on Google",
+    "reviews_see_all": "See all on Google",
+    "reviews_write": "Write a review",
     "lifestyle_alt": "ReaxOne lifestyle"
   },
   "shop": {
@@ -283,6 +288,7 @@
   },
   "footer": {
     "tagline": "Sports equipment for those who take training seriously.",
+    "review_us": "Review us on Google",
     "shop_heading": "Shop",
     "all_products": "All products",
     "equipment": "Equipment",
