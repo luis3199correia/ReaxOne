@@ -546,7 +546,8 @@ export class MailService {
     const shortId  = order.id.slice(-8).toUpperCase();
     const settings = await this.settingsService.getPublicSettings();
 
-    const STATUS_INFO: Record<string, { subject: string; title: string; color: string; body: string }> = {
+    // askReview: o cliente já tem os produtos — melhor momento para pedir a review no Google
+    const STATUS_INFO: Record<string, { subject: string; title: string; color: string; body: string; askReview?: boolean }> = {
       SHIPPED: {
         subject: `A tua encomenda #${shortId} foi enviada! 📦`,
         title:   'Encomenda enviada!',
@@ -558,6 +559,7 @@ export class MailService {
         title:   'Encomenda entregue!',
         color:   '#16A34A',
         body:    `A tua encomenda <strong>#${shortId}</strong> foi marcada como entregue. Esperamos que estejas a gostar dos teus produtos ReaxOne!`,
+        askReview: true,
       },
       CANCELLED: {
         subject: `Encomenda #${shortId} cancelada`,
@@ -586,6 +588,9 @@ export class MailService {
               <tr><td style="padding:6px 0;color:#888;width:140px;">Referência</td><td style="padding:6px 0;font-weight:bold;">#${shortId}</td></tr>
               <tr><td style="padding:6px 0;color:#888;">Total</td><td style="padding:6px 0;">€${order.totalAmount.toFixed(2)}</td></tr>
             </table>
+            ${info.askReview ? `
+            <p style="font-size:15px;line-height:1.6;text-align:center;margin:24px 0 0;">A tua opinião ajuda outros atletas a conhecer a ReaxOne. Deixas-nos uma avaliação no Google? Demora menos de um minuto.</p>
+            ${googleReviewBlock()}` : ''}
             ${this.contactBlock(settings)}
             ${this.footer()}
           </div>
