@@ -16,10 +16,10 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-12">
           <div className="col-span-2 md:col-span-1">
             <Image
-              src="/images/identidade/texto-branco.svg"
+              src="/images/identidade/reaxone-logo-completo-branco.svg"
               alt="ReaxOne"
-              width={120}
-              height={34}
+              width={150}
+              height={112}
               className="object-contain mb-3"
             />
             <p className="text-sm leading-relaxed mb-4">

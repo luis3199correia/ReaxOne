@@ -63,7 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         images: p.images?.[0]
           // sem width/height: as fotos têm tamanhos variados e dimensões erradas confundem os crawlers
           ? [{ url: p.images[0], alt: name }]
-          : [{ url: '/images/og/og-default.jpg', width: 1200, height: 630, alt: name }],
+          : [{ url: '/images/og/reaxone-og.jpg', width: 1200, height: 630, alt: name }],
       },
     };
   } catch {

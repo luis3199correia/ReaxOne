@@ -49,7 +49,7 @@ export async function generateMetadata({
         : 'Reaction training equipment for athletes of all levels. Reaction balls, packs and socks.',
       images: [
         {
-          url: '/images/og/og-default.jpg',
+          url: '/images/og/reaxone-og.jpg',
           width: 1200,
           height: 630,
           alt: 'ReaxOne',
@@ -62,7 +62,7 @@ export async function generateMetadata({
       description: isPt
         ? 'Equipamento de treino de reação para atletas de todos os níveis.'
         : 'Reaction training equipment for athletes of all levels.',
-      images: ['/images/og/og-default.jpg'],
+      images: ['/images/og/reaxone-og.jpg'],
     },
     robots: {
       index: true,

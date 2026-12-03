@@ -26,7 +26,7 @@ export async function generateMetadata({
       description: isPt
         ? 'Equipamento de treino de reação para atletas de todos os níveis.'
         : 'Reaction training equipment for athletes of all levels.',
-      images: [{ url: '/images/og/og-default.jpg', width: 1200, height: 630, alt: 'ReaxOne' }],
+      images: [{ url: '/images/og/reaxone-og.jpg', width: 1200, height: 630, alt: 'ReaxOne' }],
     },
   };
 }
@@ -62,7 +62,7 @@ export default async function HomePage() {
     '@type': 'Organization',
     name: 'ReaxOne',
     url: 'https://reaxone.com',
-    logo: 'https://reaxone.com/images/identidade/texto-branco.svg',
+    logo: 'https://reaxone.com/images/identidade/reaxone-logo-completo-preto-600.png',
     sameAs: ['https://www.instagram.com/reax.one/'],
     ...(settings.whatsappEnabled && {
       contactPoint: {
@@ -95,13 +95,15 @@ export default async function HomePage() {
         <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
           <div className="max-w-2xl">
             {/* Slogan SVG */}
-            <div className="mb-6">
+            {/* Mesmo tamanho e posição do slogan anterior (cujo SVG tinha margens à volta do desenho) */}
+            <div className="mb-6 w-[480px] max-w-full flex justify-center pt-2 pb-4">
               <Image
-                src="/images/identidade/precision.svg"
+                src="/images/identidade/precision-starts-before-the-match.webp"
                 alt="Precision starts before the match"
-                width={480}
-                height={60}
-                className="object-contain"
+                width={2400}
+                height={2415}
+                sizes="(max-width: 640px) 70vw, 330px"
+                className="w-[69%] h-auto"
               />
             </div>
             <h1 className="text-5xl md:text-7xl font-black text-white leading-none mb-6">

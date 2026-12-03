@@ -47,10 +47,10 @@ export default function Navbar() {
         {/* Logo */}
         <Link href="/" className="flex items-center">
           <Image
-            src="/images/identidade/texto-branco.svg"
+            src="/images/identidade/reaxone-logo-branco.svg"
             alt="ReaxOne"
             width={130}
-            height={37}
+            height={24}
             className="object-contain"
             priority
           />

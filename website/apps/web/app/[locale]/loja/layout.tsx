@@ -19,7 +19,7 @@ export async function generateMetadata({
       description: isPt
         ? 'Equipamento de treino de reação — bolas, packs e meias.'
         : 'Reaction training equipment — balls, packs and socks.',
-      images: [{ url: '/images/og/og-loja.jpg', width: 1200, height: 630, alt: isPt ? 'Loja ReaxOne' : 'ReaxOne Shop' }],
+      images: [{ url: '/images/og/reaxone-og.jpg', width: 1200, height: 630, alt: isPt ? 'Loja ReaxOne' : 'ReaxOne Shop' }],
     },
   };
 }

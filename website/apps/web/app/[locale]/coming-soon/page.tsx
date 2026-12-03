@@ -21,10 +21,10 @@ export default async function ComingSoonPage() {
       <div className="relative z-10 flex flex-col min-h-screen">
         <header className="px-8 pt-10">
           <Image
-            src="/images/marca/logo.png"
+            src="/images/identidade/reaxone-logo-branco.svg"
             alt="ReaxOne"
             width={140}
-            height={40}
+            height={26}
             className="object-contain"
           />
         </header>
