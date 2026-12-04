@@ -34,6 +34,11 @@ describe('CreateOrderDto', () => {
     expect(await errorsFor(validBody({ email: { $ne: '' } }))).toEqual(['email']);
   });
 
+  it('aceita encomendas só de ebooks sem telemóvel nem morada (o serviço valida o resto)', async () => {
+    const { phone, street, city, postalCode, country, ...ebookBody } = validBody({ shippingMethod: 'digital' });
+    expect(await errorsFor(ebookBody)).toEqual([]);
+  });
+
   it('valida as linhas: pelo menos uma, quantidade inteira e dentro do limite', async () => {
     expect(await errorsFor(validBody({ items: [] }))).toEqual(['items']);
     expect(await errorsFor(validBody({ items: [{ productId: 'p1', quantity: 1.5 }] }))).toEqual(['items']);

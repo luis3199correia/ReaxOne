@@ -63,17 +63,19 @@ export class CreateOrderDto {
   @IsEmail() @MaxLength(EMAIL_MAX)
   email: string;
 
-  @IsString() @IsNotEmpty() @MaxLength(PHONE_MAX)
-  phone: string;
+  // Telemóvel e morada: obrigatórios com envio ou levantamento, opcionais só com ebooks
+  // (o OrdersService valida — ver order-contact.ts)
+  @IsOptional() @IsString() @MaxLength(PHONE_MAX)
+  phone?: string;
 
-  @IsString() @IsNotEmpty() @MaxLength(ADDRESS_MAX)
-  street: string;
+  @IsOptional() @IsString() @MaxLength(ADDRESS_MAX)
+  street?: string;
 
-  @IsString() @IsNotEmpty() @MaxLength(CITY_MAX)
-  city: string;
+  @IsOptional() @IsString() @MaxLength(CITY_MAX)
+  city?: string;
 
-  @IsString() @IsNotEmpty() @MaxLength(POSTAL_CODE_MAX)
-  postalCode: string;
+  @IsOptional() @IsString() @MaxLength(POSTAL_CODE_MAX)
+  postalCode?: string;
 
   @IsOptional() @IsString() @MaxLength(COUNTRY_MAX)
   country?: string;

@@ -353,7 +353,7 @@ export class MailService {
               </tr></tfoot>
             </table>
 
-            ${order.shippingMethod === PICKUP_METHOD_ID ? pickupBlock() : `
+            ${order.shippingMethod === PICKUP_METHOD_ID ? pickupBlock() : order.shippingMethod === 'digital' || !order.street?.trim() ? '' : `
             <div style="background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:16px;margin:20px 0;">
               <p style="font-size:13px;color:#888;margin:0 0 8px;font-weight:bold;">MORADA DE ENTREGA</p>
               <p style="font-size:14px;color:#333;margin:0;line-height:1.8;">
@@ -427,10 +427,12 @@ export class MailService {
               <tr><td style="padding:6px 0;color:#888;font-size:13px;width:140px;">Referência</td><td style="padding:6px 0;font-weight:bold;">#${shortId}</td></tr>
               <tr><td style="padding:6px 0;color:#888;font-size:13px;">Cliente</td><td style="padding:6px 0;">${esc(order.firstName)} ${esc(order.lastName)}</td></tr>
               <tr><td style="padding:6px 0;color:#888;font-size:13px;">Email</td><td style="padding:6px 0;"><a href="mailto:${esc(order.email)}" style="color:#E8322A;">${esc(order.email)}</a></td></tr>
-              <tr><td style="padding:6px 0;color:#888;font-size:13px;">Telefone</td><td style="padding:6px 0;">${esc(order.phone)}</td></tr>
+              ${order.phone?.trim() ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Telefone</td><td style="padding:6px 0;">${esc(order.phone)}</td></tr>` : ''}
               <tr><td style="padding:6px 0;color:#888;font-size:13px;">Pagamento</td><td style="padding:6px 0;">${paymentLabel}</td></tr>
               ${isPickup ? pickupRow : order.shippingMethod ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Envio</td><td style="padding:6px 0;">${esc(order.shippingMethod)}</td></tr>` : ''}
-              <tr><td style="padding:6px 0;color:#888;font-size:13px;">Morada</td><td style="padding:6px 0;">${esc(order.street)}, ${esc(order.postalCode)} ${esc(order.city)}, ${esc(order.country)}</td></tr>
+              ${order.street?.trim()
+                ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Morada</td><td style="padding:6px 0;">${esc(order.street)}, ${esc(order.postalCode)} ${esc(order.city)}, ${esc(order.country)}</td></tr>`
+                : `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Entrega</td><td style="padding:6px 0;">Digital (só ebooks)</td></tr>`}
               ${order.wantsInvoice && order.nif ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">NIF</td><td style="padding:6px 0;">${order.companyName ? `${esc(order.companyName)} — ` : ''}${esc(order.nif)}</td></tr>` : ''}
             </table>
             <h3 style="font-size:14px;color:#333;margin:0 0 8px;">Itens</h3>

@@ -88,7 +88,10 @@ export interface InvoiceSettingsInput {
   series: string; // '' = série por omissão
 }
 
-/** Taxa de IVA do produto: 6% nos ebooks, 23% nos restantes. */
+/**
+ * Taxa de IVA do produto: 6% nos ebooks, 23% nos restantes. Igual para todos os
+ * particulares, em Portugal, na UE ou fora da UE (indicação do contabilista).
+ */
 export function vatRateFor(isEbook: boolean | undefined): number {
   return isEbook ? EBOOK_VAT_RATE : VAT_RATE;
 }
@@ -111,6 +114,15 @@ export function selectCustomer(order: InvoiceOrder): CustomerSpec {
   return { kind: 'nif', vatNumber, name, type: company ? 'Empresarial' : 'Particular' };
 }
 
+/** Morada para o Facturalusa, sem os campos vazios (compras só de ebooks não pedem morada). */
+function addressFields(order: InvoiceOrder) {
+  return {
+    ...(order.street?.trim() ? { address: order.street } : {}),
+    ...(order.city?.trim() ? { city: order.city } : {}),
+    ...(order.postalCode?.trim() ? { postal_code: order.postalCode } : {}),
+  };
+}
+
 export function buildCustomerPayload(spec: Extract<CustomerSpec, { kind: 'nif' }>, order: InvoiceOrder) {
   return {
     name:        spec.name,
@@ -118,9 +130,7 @@ export function buildCustomerPayload(spec: Extract<CustomerSpec, { kind: 'nif' }
     type:        spec.type,
     vat_type:    VAT_TYPE,
     country:     order.country,
-    address:     order.street,
-    city:        order.city,
-    postal_code: order.postalCode,
+    ...addressFields(order),
     email:       order.email,
   };
 }
@@ -261,7 +271,7 @@ export function buildSalePayload(input: {
     ...(series ? { serie: series } : {}),
     customer:     input.customerId,
     ...(spec.kind === 'nif'
-      ? { vat_number: spec.vatNumber, address: order.street, city: order.city, postal_code: order.postalCode, country: order.country }
+      ? { vat_number: spec.vatNumber, ...addressFields(order), country: order.country }
       : {}),
     vat_type:     VAT_TYPE,
     items:        lines,

@@ -75,6 +75,26 @@ describe('buildCustomerPayload', () => {
   });
 });
 
+describe('fatura com NIF numa compra só de ebooks (sem morada)', () => {
+  const order = makeOrder({ wantsInvoice: true, nif: '509999999', street: '', city: '', postalCode: '' });
+
+  it('o cliente é criado sem morada, localidade nem código postal', () => {
+    const payload = buildCustomerPayload(selectCustomer(order) as any, order);
+    expect(payload).toMatchObject({ vat_number: '509999999', country: 'PT' });
+    expect(payload).not.toHaveProperty('address');
+    expect(payload).not.toHaveProperty('city');
+    expect(payload).not.toHaveProperty('postal_code');
+  });
+
+  it('a venda leva o NIF mas não a morada vazia', () => {
+    const payload = build(order);
+    expect(payload).toMatchObject({ vat_number: '509999999', country: 'PT' });
+    expect(payload).not.toHaveProperty('address');
+    expect(payload).not.toHaveProperty('city');
+    expect(payload).not.toHaveProperty('postal_code');
+  });
+});
+
 describe('buildSalePayload', () => {
   it('consumidor sem NIF: Factura Recibo em rascunho, sem NIF nem morada', () => {
     const payload = build(makeOrder());
@@ -144,6 +164,17 @@ describe('buildSalePayload', () => {
     const [ball, ebook] = build(order).items;
     expect(ball.vat).toBe(23);
     expect(ebook.vat).toBe(6);
+  });
+
+  it('particulares de qualquer país (PT, UE ou fora): ebook a 6%, mesmo preço e mesma fatura', () => {
+    for (const country of ['PT', 'FR', 'BR', 'GB', 'US']) {
+      const payload = build(makeOrder({
+        country, street: '', city: '', postalCode: '', totalAmount: 9.98,
+        items: [{ productId: 'p2', name: 'Ebook', price: 9.98, quantity: 1, size: null, isGift: false, isEbook: true }],
+      }));
+      expect(payload.items).toEqual([{ id: 102, price: 9.98, quantity: 1, vat: 6 }]);
+      expect(expectedSaleTotal(payload)).toBe(9.98);
+    }
   });
 
   it('portes vão numa linha própria só quando há custo de envio', () => {

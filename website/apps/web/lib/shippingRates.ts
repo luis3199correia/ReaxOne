@@ -76,39 +76,7 @@ export function detectZone(country: string, zip: string): ShippingZone {
   return 'BLOCKED';
 }
 
-// Lista de países disponíveis para o dropdown
-export const COUNTRY_OPTIONS: { value: string; label: string; disabled?: boolean }[] = [
-  { value: 'PT', label: 'Portugal' },
-  { value: 'ES', label: 'Espanha' },
-  { value: '__sep__', label: '──────────────', disabled: true },
-  { value: 'AT', label: 'Áustria' },
-  { value: 'BE', label: 'Bélgica' },
-  { value: 'CZ', label: 'República Checa' },
-  { value: 'DK', label: 'Dinamarca' },
-  { value: 'EE', label: 'Estónia' },
-  { value: 'FI', label: 'Finlândia' },
-  { value: 'FR', label: 'França' },
-  { value: 'DE', label: 'Alemanha' },
-  { value: 'GR', label: 'Grécia' },
-  { value: 'HU', label: 'Hungria' },
-  { value: 'IE', label: 'Irlanda' },
-  { value: 'IT', label: 'Itália' },
-  { value: 'LV', label: 'Letónia' },
-  { value: 'LT', label: 'Lituânia' },
-  { value: 'MT', label: 'Malta' },
-  { value: 'NL', label: 'Países Baixos' },
-  { value: 'PL', label: 'Polónia' },
-  { value: 'SI', label: 'Eslovénia' },
-  { value: 'SK', label: 'Eslováquia' },
-  { value: 'SE', label: 'Suécia' },
-];
-
-export const ZONE_LABELS: Record<ShippingZone, string> = {
-  PT_CONTINENTAL: 'Portugal Continental',
-  PT_ILHAS:       'Portugal — Ilhas',
-  ES_CONTINENTAL: 'Espanha Continental',
-  ES_ILHAS:       'Ilhas Espanholas',
-  ZONA2:          'Europa Zona 2',
-  ZONA3:          'Europa Zona 3',
-  BLOCKED:        'País não suportado',
-};
+// Países para onde enviamos: Portugal e Espanha primeiro, depois o resto da Europa
+// (os nomes vêm de lib/countries.ts; os nomes das zonas de messages/*.json, checkout.zone_*)
+export const SHIPPING_MAIN_COUNTRIES: readonly string[] = ['PT', 'ES'];
+export const SHIPPING_OTHER_COUNTRIES: readonly string[] = [...ZONA2, ...ZONA3];

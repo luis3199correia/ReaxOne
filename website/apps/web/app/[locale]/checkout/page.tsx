@@ -10,11 +10,12 @@ import { api } from '@/lib/api';
 import {
   detectZone,
   applyFreeShipping,
-  COUNTRY_OPTIONS,
-  ZONE_LABELS,
+  SHIPPING_MAIN_COUNTRIES,
+  SHIPPING_OTHER_COUNTRIES,
   ShippingOption,
   ShippingZone,
 } from '@/lib/shippingRates';
+import { ALL_COUNTRY_CODES, countryName, sortByCountryName } from '@/lib/countries';
 import { whatsappUrl, formatWhatsappDisplay, getFreeShippingThresholds } from '@/lib/settings';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { PICKUP_METHOD_ID, PICKUP_PLACE } from '@/lib/pickup';
@@ -111,25 +112,32 @@ function getPostalFormat(country: string) {
 }
 
 /* ── Country Select ─────────────────────────────────────────────────────── */
-function CountrySelect({ value, onChange, error }: {
+// Com envio: países das zonas de envio. Só ebooks: todos (Portugal primeiro).
+function countryGroups(isDigital: boolean, locale: string): [readonly string[], string[]] {
+  if (isDigital) return [['PT'], sortByCountryName(ALL_COUNTRY_CODES.filter((c) => c !== 'PT'), locale)];
+  return [SHIPPING_MAIN_COUNTRIES, sortByCountryName(SHIPPING_OTHER_COUNTRIES, locale)];
+}
+
+function CountrySelect({ value, onChange, error, isDigital = false }: {
   value: string;
   onChange: (v: string) => void;
   error?: boolean;
+  isDigital?: boolean;
 }) {
+  const t = useTranslations('checkout');
+  const locale = useLocale();
+  const [main, others] = useMemo(() => countryGroups(isDigital, locale), [isDigital, locale]);
+  const option = (code: string) => <option key={code} value={code}>{countryName(code, locale)}</option>;
   return (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={`input ${error ? 'border-red-400' : ''}`}
     >
-      <option value="">— Seleciona o país —</option>
-      {COUNTRY_OPTIONS.map((opt) =>
-        opt.disabled ? (
-          <option key={opt.value} value={opt.value} disabled>{opt.label}</option>
-        ) : (
-          <option key={opt.value} value={opt.value}>{opt.label}</option>
-        )
-      )}
+      <option value="">{t('select_country')}</option>
+      {main.map(option)}
+      <option value="__sep__" disabled>──────────────</option>
+      {others.map(option)}
     </select>
   );
 }
@@ -141,6 +149,7 @@ function ShippingOptionRow({ option, selected, onSelect }: {
   selected: boolean;
   onSelect: () => void;
 }) {
+  const t = useTranslations('checkout');
   return (
     <label
       className={`flex items-center justify-between gap-3 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
@@ -151,11 +160,11 @@ function ShippingOptionRow({ option, selected, onSelect }: {
         <input type="radio" name="shipping" checked={selected} onChange={onSelect} className="accent-brand-primary flex-shrink-0" />
         <div className="min-w-0">
           <p className="font-medium text-sm break-words">{option.name}</p>
-          <p className="text-xs text-gray-500">IVA incluído</p>
+          <p className="text-xs text-gray-500">{t('vat_included')}</p>
         </div>
       </div>
       <span className="font-bold text-brand-dark whitespace-nowrap">
-        {option.price === 0 ? <span className="text-brand-green">Grátis</span> : `€${option.price.toFixed(2)}`}
+        {option.price === 0 ? <span className="text-brand-green">{t('free')}</span> : `€${option.price.toFixed(2)}`}
       </span>
     </label>
   );
@@ -260,7 +269,7 @@ export default function CheckoutPage() {
       const res = await api.post('/shipping/options', { country: activeCountry, zipcode: activeZip.trim() });
       setQuotedOptions(res.data?.options ?? []);
     } catch (err: any) {
-      setShippingError(err.response?.data?.message || 'Não foi possível calcular os portes. Tenta novamente.');
+      setShippingError(err.response?.data?.message || t('shipping_quote_error'));
     } finally {
       setShippingLoading(false);
     }
@@ -334,11 +343,11 @@ export default function CheckoutPage() {
   /* ── Submit ── */
   const onSubmit = async (data: CheckoutForm) => {
     if (needsShippingQuote && !shippingCalculated) {
-      setError('Calcula os portes antes de finalizar a encomenda.');
+      setError(t('shipping_calculate_first'));
       return;
     }
     if (needsShippingQuote && (shippingZone === 'BLOCKED' || !selectedShipping)) {
-      setError('Não é possível enviar para esta localização. Entra em contacto connosco.');
+      setError(t('shipping_unavailable'));
       return;
     }
     if (!paymentOptions.includes(paymentMethod)) {
@@ -346,7 +355,11 @@ export default function CheckoutPage() {
       return;
     }
     if (paymentMethod === 'cash' && !isPickup) {
-      setError('O pagamento em mão só está disponível com levantamento da encomenda.');
+      setError(t('cash_pickup_only'));
+      return;
+    }
+    if (isAllEbooks && paymentMethod === 'mbway' && !mbwayPhone.trim()) {
+      setError(t('mbway_phone_required'));
       return;
     }
     if (hasEbooks && !digitalWaiver) {
@@ -367,21 +380,26 @@ export default function CheckoutPage() {
       const postalCode = differentAddress ? data.shipPostalCode! : data.postalCode;
       const orderCountry = differentAddress ? shipCountry : country;
 
+      // Só ebooks: sem telemóvel (só o do MB WAY) e morada só com fatura com NIF
+      const contact = isAllEbooks
+        ? {
+            phone: paymentMethod === 'mbway' ? mbwayPhone.trim() : undefined,
+            country,
+            ...(wantsInvoice ? { street: data.address, city: data.city, postalCode: data.postalCode } : {}),
+          }
+        : { phone: data.phone, street, city, postalCode, country: orderCountry };
+
       const res = await api.post('/orders', {
         firstName: data.firstName,
         lastName:  data.lastName,
         email:     data.email,
-        phone:     data.phone,
-        street,
-        city,
-        postalCode,
-        country: orderCountry,
+        ...contact,
         paymentMethod: PAYMENT_METHOD_API[paymentMethod],
-        mbwayPhone:    paymentMethod === 'mbway' && mbwayAuto ? (mbwayPhone.trim() || data.phone) : undefined,
+        mbwayPhone:    paymentMethod === 'mbway' && mbwayAuto ? (mbwayPhone.trim() || contact.phone) : undefined,
         locale,
         wantsInvoice,
-        nif:            data.nif,
-        companyName:    data.companyName,
+        nif:            wantsInvoice ? data.nif : undefined,
+        companyName:    wantsInvoice ? data.companyName : undefined,
         shippingMethod: isAllEbooks ? 'digital' : isPickup ? PICKUP_METHOD_ID : selectedShipping!.id,
         discountCode:   appliedDiscount?.code,
         notes:          data.notes?.trim() || undefined,
@@ -437,7 +455,7 @@ export default function CheckoutPage() {
       });
       router.push({ pathname: '/checkout/confirmacao', query: Object.fromEntries(params) });
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Erro ao criar encomenda. Tenta novamente.');
+      setError(err.response?.data?.message || t('order_error'));
     } finally {
       setSubmitting(false);
     }
@@ -449,6 +467,34 @@ export default function CheckoutPage() {
       <div className="max-w-7xl mx-auto px-6 py-24 text-center text-gray-500">{tCommon('loading')}</div>
     );
   }
+
+  // Morada de faturação: nos dados pessoais com envio/levantamento; nos ebooks, só na
+  // secção da fatura com NIF (nunca aparece nos dois sítios ao mesmo tempo)
+  const addressFields = (
+    <>
+      <div className="col-span-2">
+        <label className="block text-sm font-medium mb-1">{t('address')} *</label>
+        <input {...register('address', { required: true })} className={`input ${errors.address ? 'border-red-400' : ''}`} />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">{t('city')} *</label>
+        <input {...register('city', { required: true })} className={`input ${errors.city ? 'border-red-400' : ''}`} />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1">{t('postal_code')} *</label>
+        <input
+          {...register('postalCode', {
+            required: true,
+            validate: (v) => getPostalFormat(country).pattern.test(v.trim()) || t('postal_code_invalid', { hint: getPostalFormat(country).hint }),
+            onChange: () => !differentAddress && resetShipping(),
+          })}
+          className={`input ${errors.postalCode ? 'border-red-400' : ''}`}
+          placeholder={getPostalFormat(country).placeholder}
+        />
+        {errors.postalCode && <p className="text-red-500 text-xs mt-1">{errors.postalCode.message as string}</p>}
+      </div>
+    </>
+  );
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-12">
@@ -480,43 +526,29 @@ export default function CheckoutPage() {
                   <label className="block text-sm font-medium mb-1">{t('email')} *</label>
                   <input type="email" {...register('email', { required: true })} className={`input ${errors.email ? 'border-red-400' : ''}`} />
                 </div>
+                {/* Só ebooks: nome, email, país e NIF (opcional); sem telemóvel, e a morada só
+                    com fatura com NIF (aparece na secção da fatura) */}
+                {!isAllEbooks && (<>
                 <div>
                   <label className="block text-sm font-medium mb-1">{t('phone')} *</label>
                   <input type="tel" {...register('phone', { required: true })} className={`input ${errors.phone ? 'border-red-400' : ''}`} placeholder="+351 9XX XXX XXX" />
                 </div>
+                {addressFields}
+                </>)}
+                {/* País: com envio, só as zonas de envio; só ebooks, qualquer país (define o IVA da fatura) */}
                 <div className="col-span-2">
-                  <label className="block text-sm font-medium mb-1">{t('address')} *</label>
-                  <input {...register('address', { required: true })} className={`input ${errors.address ? 'border-red-400' : ''}`} />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">{t('city')} *</label>
-                  <input {...register('city', { required: true })} className={`input ${errors.city ? 'border-red-400' : ''}`} />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">{t('postal_code')} *</label>
-                  <input
-                    {...register('postalCode', {
-                      required: true,
-                      validate: (v) => getPostalFormat(country).pattern.test(v.trim()) || `Formato inválido (ex: ${getPostalFormat(country).hint})`,
-                      onChange: () => !differentAddress && resetShipping(),
-                    })}
-                    className={`input ${errors.postalCode ? 'border-red-400' : ''}`}
-                    placeholder={getPostalFormat(country).placeholder}
-                  />
-                  {errors.postalCode && <p className="text-red-500 text-xs mt-1">{errors.postalCode.message as string}</p>}
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-sm font-medium mb-1">País *</label>
+                  <label className="block text-sm font-medium mb-1">{t('country')} *</label>
                   <CountrySelect
                     value={country}
                     onChange={(v) => { setCountry(v); if (!differentAddress) resetShipping(); }}
                     error={!country}
+                    isDigital={isAllEbooks}
                   />
                 </div>
               </div>
 
-              {/* Checkbox morada de entrega diferente */}
-              {!isPickup && (
+              {/* Checkbox morada de entrega diferente (não há entrega em compras só digitais) */}
+              {!isPickup && !isAllEbooks && (
               <div className="mt-5 pt-4 border-t border-gray-100">
                 <label className="flex items-center gap-3 cursor-pointer select-none">
                   <input
@@ -529,7 +561,7 @@ export default function CheckoutPage() {
                     className="w-4 h-4 rounded accent-brand-primary"
                   />
                   <span className="text-sm font-medium text-gray-700">
-                    A morada de entrega é diferente dos dados acima
+                    {t('different_address')}
                   </span>
                 </label>
               </div>
@@ -537,9 +569,9 @@ export default function CheckoutPage() {
             </div>
 
             {/* ── Morada de entrega alternativa ── */}
-            {differentAddress && !isPickup && (
+            {differentAddress && !isPickup && !isAllEbooks && (
               <div className="card p-6 border-l-4 border-brand-primary">
-                <h2 className="text-lg font-semibold mb-4">Morada de entrega</h2>
+                <h2 className="text-lg font-semibold mb-4">{t('shipping_address')}</h2>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
                     <label className="block text-sm font-medium mb-1">{t('address')} *</label>
@@ -560,7 +592,7 @@ export default function CheckoutPage() {
                     <input
                       {...register('shipPostalCode', {
                         required: differentAddress,
-                        validate: (v) => !differentAddress || getPostalFormat(shipCountry).pattern.test((v ?? '').trim()) || `Formato inválido (ex: ${getPostalFormat(shipCountry).hint})`,
+                        validate: (v) => !differentAddress || getPostalFormat(shipCountry).pattern.test((v ?? '').trim()) || t('postal_code_invalid', { hint: getPostalFormat(shipCountry).hint }),
                         onChange: () => resetShipping(),
                       })}
                       className={`input ${errors.shipPostalCode ? 'border-red-400' : ''}`}
@@ -569,7 +601,7 @@ export default function CheckoutPage() {
                     {errors.shipPostalCode && <p className="text-red-500 text-xs mt-1">{errors.shipPostalCode.message as string}</p>}
                   </div>
                   <div className="col-span-2">
-                    <label className="block text-sm font-medium mb-1">País *</label>
+                    <label className="block text-sm font-medium mb-1">{t('country')} *</label>
                     <CountrySelect
                       value={shipCountry}
                       onChange={(v) => { setShipCountry(v); resetShipping(); }}
@@ -585,26 +617,24 @@ export default function CheckoutPage() {
               <div className="card p-6 border-l-4 border-brand-green">
                 <h2 className="text-lg font-semibold mb-2 flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-brand-green" />
-                  Entrega digital
+                  {t('digital_delivery')}
                 </h2>
                 <p className="text-sm text-gray-600">
-                  A tua compra é um produto digital. <strong>Não há portes de envio.</strong>
-                  <br />
-                  Receberás o ebook no teu email assim que o pagamento for confirmado.
+                  {t.rich('digital_delivery_text', { strong: (c) => <strong>{c}</strong>, br: () => <br /> })}
                 </p>
               </div>
             ) : (
             <div className="card p-6">
               <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Truck className="w-5 h-5 text-brand-primary" />
-                Entrega
+                {t('delivery')}
               </h2>
 
               {/* Envio por transportadora ou levantamento */}
               <div className="grid sm:grid-cols-2 gap-3 mb-5">
                 {([
-                  { mode: 'ship', icon: Truck, title: 'Envio por transportadora', hint: 'Portes calculados pela morada' },
-                  { mode: 'pickup', icon: MapPin, title: 'Levantamento', hint: `${PICKUP_PLACE}, Rio de Mouro · sem portes` },
+                  { mode: 'ship', icon: Truck, title: t('delivery_ship'), hint: t('delivery_ship_hint') },
+                  { mode: 'pickup', icon: MapPin, title: t('delivery_pickup'), hint: t('delivery_pickup_hint', { place: PICKUP_PLACE }) },
                 ] as const).map(({ mode, icon: Icon, title, hint }) => (
                   <label
                     key={mode}
@@ -633,7 +663,7 @@ export default function CheckoutPage() {
               {!isPickup && !shippingCalculated && (
                 <div className="mb-4">
                   <p className="text-sm text-gray-500 mb-3">
-                    Preenche o código postal e o país para calcular os portes.
+                    {t('shipping_fill_hint')}
                   </p>
                   <button
                     type="button"
@@ -642,7 +672,7 @@ export default function CheckoutPage() {
                     className="flex items-center gap-2 text-sm font-semibold text-brand-primary hover:underline disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed transition-colors"
                   >
                     <Calculator className="w-4 h-4" />
-                    Calcular portes
+                    {t('shipping_calculate')}
                   </button>
                 </div>
               )}
@@ -653,20 +683,20 @@ export default function CheckoutPage() {
                   {/* Zona detectada */}
                   <div className="flex items-center justify-between mb-3">
                     <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">
-                      Zona: <span className="text-brand-dark">{shippingZone ? ZONE_LABELS[shippingZone] : ''}</span>
+                      {t('shipping_zone')} <span className="text-brand-dark">{shippingZone ? t(`zone_${shippingZone}`) : ''}</span>
                     </p>
                     <button
                       type="button"
                       onClick={resetShipping}
                       className="text-xs text-gray-400 hover:text-gray-600 underline"
                     >
-                      Alterar
+                      {t('shipping_change')}
                     </button>
                   </div>
 
                   {shippingLoading && (
                     <p className="flex items-center gap-2 text-sm text-gray-500 py-2">
-                      <Loader2 className="w-4 h-4 animate-spin" /> A obter as opções de envio…
+                      <Loader2 className="w-4 h-4 animate-spin" /> {t('shipping_loading')}
                     </p>
                   )}
 
@@ -676,10 +706,10 @@ export default function CheckoutPage() {
                       <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
                       <div>
                         <p className="text-sm font-semibold text-amber-800">
-                          {shippingError || 'Não há opções de envio para esta morada.'}
+                          {shippingError || t('shipping_no_options')}
                         </p>
                         <button type="button" onClick={calculateShipping} className="mt-2 text-sm font-semibold text-amber-800 hover:underline">
-                          Tentar novamente
+                          {t('try_again')}
                         </button>
                       </div>
                     </div>
@@ -690,9 +720,9 @@ export default function CheckoutPage() {
                     <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg p-4">
                       <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-sm font-semibold text-red-800">Não fazemos envios para este país</p>
+                        <p className="text-sm font-semibold text-red-800">{t('shipping_blocked_title')}</p>
                         <p className="text-sm text-red-700 mt-1">
-                          De momento só enviamos para Portugal, Espanha e alguns países da Europa. Entra em contacto para saber mais.
+                          {t('shipping_blocked_text')}
                         </p>
                         <a
                           href={settings.whatsappEnabled ? whatsappUrl(settings.whatsappNumber) : `mailto:${settings.contactEmail}`}
@@ -722,7 +752,7 @@ export default function CheckoutPage() {
                   )}
                   {!shippingLoading && pickupPointOptions.length > 0 && (
                     <div className="mt-4">
-                      <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mb-2">Pontos de recolha</p>
+                      <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mb-2">{t('pickup_points')}</p>
                       <div className="space-y-3">
                         {pickupPointOptions.map((opt) => (
                           <ShippingOptionRow
@@ -771,19 +801,23 @@ export default function CheckoutPage() {
                   {!availableMethods && <Loader2 className="w-4 h-4 animate-spin" />}
                   {availableMethods ? t('payment_none') : t('payment_loading')}
                 </p>
-              ) : paymentMethod === 'mbway' && mbwayAuto ? (
+              ) : paymentMethod === 'mbway' && (mbwayAuto || isAllEbooks) ? (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800 space-y-3">
-                  <p>{t('mbway_auto_instructions')}</p>
+                  <p>{t(mbwayAuto ? 'mbway_auto_instructions' : 'mbway_instructions')}</p>
                   <label className="block">
-                    <span className="block text-xs font-medium text-blue-900 mb-1">{t('mbway_phone_label')}</span>
+                    {/* Só ebooks: não há telemóvel nos dados pessoais, por isso este é obrigatório */}
+                    <span className="block text-xs font-medium text-blue-900 mb-1">
+                      {t('mbway_phone_label')}{isAllEbooks && ' *'}
+                    </span>
                     <input
                       type="tel"
                       inputMode="numeric"
                       autoComplete="tel"
                       value={mbwayPhone}
                       onChange={(e) => setMbwayPhone(e.target.value)}
-                      placeholder={t('mbway_phone_placeholder')}
+                      placeholder={t(isAllEbooks ? 'mbway_phone_placeholder_digital' : 'mbway_phone_placeholder')}
                       className="input bg-white"
+                      required={isAllEbooks}
                     />
                   </label>
                 </div>
@@ -803,13 +837,22 @@ export default function CheckoutPage() {
               {wantsInvoice && (
                 <div className="mt-4 grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium mb-1">{t('nif')}</label>
-                    <input {...register('nif')} className="input" placeholder="000000000" />
+                    <label className="block text-sm font-medium mb-1">{t('nif')} *</label>
+                    <input
+                      {...register('nif', { required: wantsInvoice })}
+                      className={`input ${errors.nif ? 'border-red-400' : ''}`}
+                      placeholder="000000000"
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-1">{t('company_name')}</label>
                     <input {...register('companyName')} className="input" />
                   </div>
+                  {/* Só ebooks: a morada só é pedida aqui, porque tem de constar da fatura com NIF */}
+                  {isAllEbooks && (<>
+                    <p className="col-span-2 text-xs text-gray-500">{t('invoice_address_hint')}</p>
+                    {addressFields}
+                  </>)}
                 </div>
               )}
             </div>
@@ -898,7 +941,7 @@ export default function CheckoutPage() {
 
             <div className="border-t pt-4 space-y-2">
               <div className="flex justify-between text-sm">
-                <span>Subtotal</span>
+                <span>{t('subtotal')}</span>
                 <span>€{total.toFixed(2)}</span>
               </div>
               {appliedDiscount && discountAmount > 0 && (
@@ -908,12 +951,12 @@ export default function CheckoutPage() {
                 </div>
               )}
               <div className="flex justify-between text-sm">
-                <span>{isPickup ? 'Levantamento' : 'Envio'}</span>
+                <span>{isPickup ? t('delivery_pickup') : t('shipping')}</span>
                 <span className="text-gray-400">
                   {isAllEbooks || isPickup || (shippingCalculated && selectedShipping && shippingCost === 0)
-                    ? <span className="text-brand-green font-medium">Grátis</span>
+                    ? <span className="text-brand-green font-medium">{t('free')}</span>
                     : !shippingCalculated
-                    ? <span className="italic text-xs">a calcular</span>
+                    ? <span className="italic text-xs">{t('shipping_pending')}</span>
                     : shippingCost === 0
                     ? '—'
                     : `€${shippingCost.toFixed(2)}`
@@ -921,7 +964,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
               <div className="flex justify-between font-bold text-lg pt-2 border-t">
-                <span>Total</span>
+                <span>{t('total')}</span>
                 <span>€{orderTotal.toFixed(2)}</span>
               </div>
             </div>
@@ -943,12 +986,12 @@ export default function CheckoutPage() {
               className="btn-primary w-full mt-6 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting
-                ? <><Loader2 className="w-4 h-4 animate-spin" /> A processar...</>
+                ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('processing')}</>
                 : <><Check className="w-4 h-4" /> {t('place_order')}</>
               }
             </button>
             {needsShippingQuote && !shippingCalculated && (
-              <p className="text-xs text-gray-400 text-center mt-2">Calcula os portes para continuar</p>
+              <p className="text-xs text-gray-400 text-center mt-2">{t('shipping_calculate_to_continue')}</p>
             )}
           </div>
         </div>

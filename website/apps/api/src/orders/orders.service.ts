@@ -9,6 +9,7 @@ import { PromotionsService } from '../promotions/promotions.service';
 import { ShippingQuote, batchServiceCode, detectZone, quoteShipping } from './shipping-rates';
 import { batchCart, batchCountryName, canMarkReadyForPickup, needsBatchShipment } from './batch-shipment';
 import { PICKUP_METHOD_ID } from './pickup';
+import { contactError, normalizeContact } from './order-contact';
 import { OnlinePaymentService, PaymentAction } from './online-payment.service';
 import { IfthenpayClient } from '../payments/ifthenpay.client';
 import { InvoicingService } from '../invoicing/invoicing.service';
@@ -79,10 +80,11 @@ export class OrdersService {
     email: string;
     firstName: string;
     lastName: string;
-    phone: string;
-    street: string;
-    city: string;
-    postalCode: string;
+    // Opcionais só em encomendas só de ebooks (ver order-contact.ts)
+    phone?: string;
+    street?: string;
+    city?: string;
+    postalCode?: string;
     country?: string;
     wantsInvoice?: boolean;
     nif?: string;
@@ -113,8 +115,13 @@ export class OrdersService {
     const notes = parseNotes(data.notes);
     const giftLines = await this.promotionsService.resolveOrderGifts(items, data.gifts);
     const isAllDigital = items.every((i) => i.isEbook);
-    const country = data.country ?? 'PT';
     const isPickup = !isAllDigital && data.shippingMethod === PICKUP_METHOD_ID;
+
+    // Só ebooks: basta nome, email e NIF (opcional); com envio ou levantamento, telemóvel e morada
+    const missingContact = contactError(data, isAllDigital);
+    if (missingContact) throw new BadRequestException(missingContact);
+    const contact = normalizeContact(data);
+    const country = contact.country;
 
     if (!PAYMENT_METHODS.includes(data.paymentMethod)) {
       throw new BadRequestException('Método de pagamento inválido.');
@@ -123,14 +130,14 @@ export class OrdersService {
       throw new BadRequestException('O pagamento em mão só está disponível com levantamento da encomenda.');
     }
     const settings = await this.settingsService.getPublicSettings();
-    const online = this.resolveOnlinePayment(settings, data.paymentMethod, data.mbwayPhone || data.phone);
+    const online = this.resolveOnlinePayment(settings, data.paymentMethod, data.mbwayPhone || contact.phone);
 
     // Levantamento não tem portes. Os limites de portes grátis contam o subtotal
     // dos produtos antes do desconto.
     let shippingCost = 0;
     let shippingMethodName: string | null = null;
     if (!isAllDigital && !isPickup) {
-      const quote = await this.quoteShipping(country, data.postalCode, data.shippingMethod, itemsTotal, settings);
+      const quote = await this.quoteShipping(country, contact.postalCode, data.shippingMethod, itemsTotal, settings);
       shippingCost = quote.price;
       shippingMethodName = quote.serviceName;
     }
@@ -162,10 +169,7 @@ export class OrdersService {
           email:         data.email,
           firstName:     data.firstName,
           lastName:      data.lastName,
-          phone:         data.phone,
-          street:        data.street,
-          city:          data.city,
-          postalCode:    data.postalCode,
+          ...contact,
           country,
           wantsInvoice:  data.wantsInvoice ?? false,
           nif:           data.nif,
