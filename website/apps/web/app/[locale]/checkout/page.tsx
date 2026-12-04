@@ -294,6 +294,8 @@ export default function CheckoutPage() {
   const isAllEbooks = items.length > 0 && items.every((i) => i.isEbook);
   const hasEbooks   = items.some((i) => i.isEbook);
   const isPickup    = !isAllEbooks && deliveryMode === 'pickup';
+  // Sem entrega em casa (só ebooks ou levantamento): a morada só é pedida com fatura com NIF
+  const addressOnlyForInvoice = isAllEbooks || isPickup;
 
   // Métodos ligados no backoffice; Apple Pay só em dispositivos Apple e
   // pagamento em mão só com levantamento
@@ -380,14 +382,13 @@ export default function CheckoutPage() {
       const postalCode = differentAddress ? data.shipPostalCode! : data.postalCode;
       const orderCountry = differentAddress ? shipCountry : country;
 
-      // Só ebooks: sem telemóvel (só o do MB WAY) e morada só com fatura com NIF
+      // Só ebooks: sem telemóvel (só o do MB WAY). Só ebooks ou levantamento: morada só com fatura com NIF
+      const invoiceAddress = wantsInvoice ? { street: data.address, city: data.city, postalCode: data.postalCode } : {};
       const contact = isAllEbooks
-        ? {
-            phone: paymentMethod === 'mbway' ? mbwayPhone.trim() : undefined,
-            country,
-            ...(wantsInvoice ? { street: data.address, city: data.city, postalCode: data.postalCode } : {}),
-          }
-        : { phone: data.phone, street, city, postalCode, country: orderCountry };
+        ? { phone: paymentMethod === 'mbway' ? mbwayPhone.trim() : undefined, country, ...invoiceAddress }
+        : isPickup
+          ? { phone: data.phone, country, ...invoiceAddress }
+          : { phone: data.phone, street, city, postalCode, country: orderCountry };
 
       const res = await api.post('/orders', {
         firstName: data.firstName,
@@ -468,7 +469,7 @@ export default function CheckoutPage() {
     );
   }
 
-  // Morada de faturação: nos dados pessoais com envio/levantamento; nos ebooks, só na
+  // Morada de faturação: nos dados pessoais com envio; só ebooks ou levantamento, só na
   // secção da fatura com NIF (nunca aparece nos dois sítios ao mesmo tempo)
   const addressFields = (
     <>
@@ -528,13 +529,13 @@ export default function CheckoutPage() {
                 </div>
                 {/* Só ebooks: nome, email, país e NIF (opcional); sem telemóvel, e a morada só
                     com fatura com NIF (aparece na secção da fatura) */}
-                {!isAllEbooks && (<>
+                {!isAllEbooks && (
                 <div>
                   <label className="block text-sm font-medium mb-1">{t('phone')} *</label>
                   <input type="tel" {...register('phone', { required: true })} className={`input ${errors.phone ? 'border-red-400' : ''}`} placeholder="+351 9XX XXX XXX" />
                 </div>
-                {addressFields}
-                </>)}
+                )}
+                {!addressOnlyForInvoice && addressFields}
                 {/* País: com envio, só as zonas de envio; só ebooks, qualquer país (define o IVA da fatura) */}
                 <div className="col-span-2">
                   <label className="block text-sm font-medium mb-1">{t('country')} *</label>
@@ -848,8 +849,8 @@ export default function CheckoutPage() {
                     <label className="block text-sm font-medium mb-1">{t('company_name')}</label>
                     <input {...register('companyName')} className="input" />
                   </div>
-                  {/* Só ebooks: a morada só é pedida aqui, porque tem de constar da fatura com NIF */}
-                  {isAllEbooks && (<>
+                  {/* Só ebooks ou levantamento: a morada só é pedida aqui, porque tem de constar da fatura com NIF */}
+                  {addressOnlyForInvoice && (<>
                     <p className="col-span-2 text-xs text-gray-500">{t('invoice_address_hint')}</p>
                     {addressFields}
                   </>)}

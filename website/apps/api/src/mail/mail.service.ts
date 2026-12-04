@@ -432,7 +432,9 @@ export class MailService {
               ${isPickup ? pickupRow : order.shippingMethod ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Envio</td><td style="padding:6px 0;">${esc(order.shippingMethod)}</td></tr>` : ''}
               ${order.street?.trim()
                 ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Morada</td><td style="padding:6px 0;">${esc(order.street)}, ${esc(order.postalCode)} ${esc(order.city)}, ${esc(order.country)}</td></tr>`
-                : `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Entrega</td><td style="padding:6px 0;">Digital (só ebooks)</td></tr>`}
+                : order.shippingMethod === 'digital'
+                  ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Entrega</td><td style="padding:6px 0;">Digital (só ebooks)</td></tr>`
+                  : ''}
               ${order.wantsInvoice && order.nif ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">NIF</td><td style="padding:6px 0;">${order.companyName ? `${esc(order.companyName)} — ` : ''}${esc(order.nif)}</td></tr>` : ''}
             </table>
             <h3 style="font-size:14px;color:#333;margin:0 0 8px;">Itens</h3>

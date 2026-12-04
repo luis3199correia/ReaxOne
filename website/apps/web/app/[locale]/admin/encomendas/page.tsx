@@ -422,7 +422,7 @@ export default function AdminEncomendas() {
                               <div className="space-y-4">
                                 <div>
                                   <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Morada</h3>
-                                  {/* Compras só de ebooks não pedem morada nem telemóvel */}
+                                  {/* Só ebooks ou levantamento sem fatura com NIF: sem morada */}
                                   {order.street ? (
                                     <p className="text-sm text-gray-700 leading-relaxed">
                                       {order.street}<br />
@@ -430,7 +430,9 @@ export default function AdminEncomendas() {
                                       {order.country}
                                     </p>
                                   ) : (
-                                    <p className="text-sm text-gray-500">Entrega digital — sem morada</p>
+                                    <p className="text-sm text-gray-500">
+                                      {order.shippingMethod === PICKUP_METHOD_ID ? 'Levantamento — sem morada' : 'Entrega digital — sem morada'}
+                                    </p>
                                   )}
                                   {order.phone && <p className="text-sm text-gray-500 mt-1">{order.phone}</p>}
                                 </div>

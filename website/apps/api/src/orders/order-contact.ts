@@ -1,6 +1,7 @@
-// Dados de contacto e morada da encomenda. Encomendas só de ebooks não têm entrega:
-// pedem só nome, email, país (qualquer um) e NIF (opcional) — a morada só com fatura
-// com NIF; o que não vem é guardado como texto vazio.
+// Dados de contacto e morada da encomenda. Só com envio é que a morada é sempre pedida.
+// Só ebooks: nome, email, país (qualquer um) e NIF (opcional). Levantamento no local:
+// também o telemóvel. Nestes dois casos a morada só é pedida com fatura com NIF;
+// o que não vem é guardado como texto vazio.
 
 export interface ContactInput {
   phone?: string;
@@ -27,10 +28,15 @@ const COUNTRY_CODE = /^[A-Z]{2}$/;
 const clean = (value: string | undefined) => (value ?? '').trim();
 const countryCode = (value: string | undefined) => clean(value).toUpperCase() || DEFAULT_COUNTRY;
 const hasAddress = (input: ContactInput) => !!clean(input.street) && !!clean(input.city) && !!clean(input.postalCode);
+const wantsNifInvoice = (input: ContactInput) => !!input.wantsInvoice && !!clean(input.nif);
 const ADDRESS_REQUIRED = 'Preenche a morada, a localidade e o código postal.';
 
 /** Mensagem de erro se faltar um dado obrigatório; null se estiver tudo. */
-export function contactError(input: ContactInput & { paymentMethod: string }, isAllDigital: boolean): string | null {
+export function contactError(
+  input: ContactInput & { paymentMethod: string },
+  isAllDigital: boolean,
+  isPickup = false,
+): string | null {
   // Só ebooks aceitam qualquer país; com envio, o país ainda passa pelas zonas de envio
   if (!COUNTRY_CODE.test(countryCode(input.country))) return 'País inválido.';
   if (isAllDigital) {
@@ -38,12 +44,12 @@ export function contactError(input: ContactInput & { paymentMethod: string }, is
     if (input.paymentMethod === 'MBWAY' && !clean(input.mbwayPhone) && !clean(input.phone)) {
       return 'Indica o número de telemóvel para o pagamento MB WAY.';
     }
-    // Fatura com NIF: a morada do cliente tem de constar da fatura
-    if (input.wantsInvoice && clean(input.nif) && !hasAddress(input)) return ADDRESS_REQUIRED;
-    return null;
+  } else if (!clean(input.phone)) {
+    return 'Indica o número de telemóvel.';
   }
-  if (!clean(input.phone)) return 'Indica o número de telemóvel.';
-  if (!hasAddress(input)) return ADDRESS_REQUIRED;
+  // Sem entrega (só ebooks ou levantamento) a morada só é precisa para a fatura com NIF
+  const needsAddress = isAllDigital || isPickup ? wantsNifInvoice(input) : true;
+  if (needsAddress && !hasAddress(input)) return ADDRESS_REQUIRED;
   return null;
 }
 

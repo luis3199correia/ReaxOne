@@ -117,8 +117,8 @@ export class OrdersService {
     const isAllDigital = items.every((i) => i.isEbook);
     const isPickup = !isAllDigital && data.shippingMethod === PICKUP_METHOD_ID;
 
-    // Só ebooks: basta nome, email e NIF (opcional); com envio ou levantamento, telemóvel e morada
-    const missingContact = contactError(data, isAllDigital);
+    // Com envio: telemóvel e morada. Só ebooks ou levantamento: morada só com fatura com NIF
+    const missingContact = contactError(data, isAllDigital, isPickup);
     if (missingContact) throw new BadRequestException(missingContact);
     const contact = normalizeContact(data);
     const country = contact.country;

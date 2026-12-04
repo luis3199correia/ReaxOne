@@ -31,6 +31,18 @@ describe('contactError', () => {
     expect(contactError({ paymentMethod: 'CARD', wantsInvoice: false, nif: '509999999' }, true)).toBeNull();
   });
 
+  it('levantamento no local sem NIF: exige telemóvel mas não a morada', () => {
+    expect(contactError({ phone: '912345678', paymentMethod: 'CASH' }, false, true)).toBeNull();
+    expect(contactError({ phone: '912345678', paymentMethod: 'CARD', wantsInvoice: true, nif: ' ' }, false, true)).toBeNull();
+    expect(contactError({ paymentMethod: 'CASH' }, false, true)).not.toBeNull();
+  });
+
+  it('levantamento no local com fatura com NIF: exige morada, localidade e código postal', () => {
+    const invoice = { phone: '912345678', paymentMethod: 'CASH', wantsInvoice: true, nif: '509999999' };
+    expect(contactError(invoice, false, true)).not.toBeNull();
+    expect(contactError({ ...invoice, street: 'Rua A, 1', city: 'Porto', postalCode: '4000-001' }, false, true)).toBeNull();
+  });
+
   it('só ebooks com MB WAY: exige um número (telemóvel ou número MB WAY)', () => {
     expect(contactError({ paymentMethod: 'MBWAY' }, true)).not.toBeNull();
     expect(contactError({ paymentMethod: 'MBWAY', phone: '912345678' }, true)).toBeNull();
