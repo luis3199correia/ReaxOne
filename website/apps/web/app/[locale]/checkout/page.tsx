@@ -4,7 +4,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useRouter } from '@/i18n/navigation';
-import { Loader2, Truck, Check, Calculator, AlertTriangle, Phone, BookOpen, MapPin, Tag, X } from 'lucide-react';
+import { Loader2, Truck, Check, AlertTriangle, Phone, BookOpen, MapPin, Tag, X } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
 import { api } from '@/lib/api';
 import {
@@ -33,6 +33,8 @@ import { savePendingPurchase } from '@/lib/analytics';
 import { buildSurveyOptIn, savePendingSurvey } from '@/lib/customerReviews';
 
 const NOTES_MAX_LENGTH = 500;
+/** Pausa na escrita do código postal antes de pedir as opções de envio. */
+const SHIPPING_QUOTE_DEBOUNCE_MS = 400;
 
 type PaymentMethod = 'mbway' | 'multibanco' | 'card' | 'applepay' | 'googlepay' | 'transfer' | 'cash';
 type DeliveryMode = 'ship' | 'pickup';
@@ -190,11 +192,12 @@ export default function CheckoutPage() {
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('ship');
   const [selectedShippingId, setSelectedShippingId] = useState<string | null>(null);
   const [shippingZone, setShippingZone] = useState<ShippingZone | null>(null);
-  const [shippingCalculated, setShippingCalculated] = useState(false);
   // Opções devolvidas pela Batch (via API), com IVA e sem portes grátis
   const [quotedOptions, setQuotedOptions] = useState<ShippingOption[]>([]);
   const [shippingLoading, setShippingLoading] = useState(false);
   const [shippingError, setShippingError] = useState('');
+  // Incrementado pelo "Tentar novamente" para repetir a cotação
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
 
   // País (controlado fora do react-hook-form para reagir aos dropdowns)
   const [country, setCountry] = useState('PT');
@@ -230,8 +233,11 @@ export default function CheckoutPage() {
     setAppliedDiscount(null);
   }, [total]);
 
+  // shouldUnregister: os campos escondidos (morada no levantamento ou só ebooks, telemóvel
+  // só ebooks, morada alternativa) deixam de ser validados e não bloqueiam a compra
   const { register, handleSubmit, watch, formState: { errors } } = useForm<CheckoutForm>({
     defaultValues: { country: 'PT', shipCountry: 'PT' },
+    shouldUnregister: true,
   });
 
   const postalCode     = watch('postalCode')     ?? '';
@@ -239,8 +245,7 @@ export default function CheckoutPage() {
 
   // País e zip usados para calcular portes
   const activeCountry = differentAddress ? shipCountry : country;
-  const activeZip     = differentAddress ? shipPostalCode : postalCode;
-  const canCalculate  = !!activeCountry && activeZip.replace(/\D/g, '').length >= 4;
+  const activeZip     = (differentAddress ? shipPostalCode : postalCode).trim();
 
   // Opções da Batch com os portes grátis da zona aplicados ao subtotal atual
   // (limites do backoffice) — o servidor volta a calcular ao criar a encomenda.
@@ -253,36 +258,6 @@ export default function CheckoutPage() {
   // Por omissão, entrega ao domicílio (a Batch lista primeiro os pontos de recolha)
   const selectedShipping =
     shippingOptions.find((o) => o.id === selectedShippingId) ?? homeOptions[0] ?? shippingOptions[0] ?? null;
-
-  /* ── Calcular portes (opções e preços da Batch) ── */
-  async function calculateShipping() {
-    const zone = detectZone(activeCountry, activeZip);
-    setShippingZone(zone);
-    setSelectedShippingId(null);
-    setQuotedOptions([]);
-    setShippingError('');
-    setShippingCalculated(true);
-    if (zone === 'BLOCKED') return;
-
-    setShippingLoading(true);
-    try {
-      const res = await api.post('/shipping/options', { country: activeCountry, zipcode: activeZip.trim() });
-      setQuotedOptions(res.data?.options ?? []);
-    } catch (err: any) {
-      setShippingError(err.response?.data?.message || t('shipping_quote_error'));
-    } finally {
-      setShippingLoading(false);
-    }
-  }
-
-  // Resetar portes quando morada muda
-  function resetShipping() {
-    setSelectedShippingId(null);
-    setShippingZone(null);
-    setQuotedOptions([]);
-    setShippingError('');
-    setShippingCalculated(false);
-  }
 
   function changeDeliveryMode(mode: DeliveryMode) {
     setDeliveryMode(mode);
@@ -315,6 +290,45 @@ export default function CheckoutPage() {
     if (paymentOptions.length > 0 && !paymentOptions.includes(paymentMethod)) setPaymentMethod(paymentOptions[0]);
   }, [paymentOptions, paymentMethod]);
   const needsShippingQuote = !isAllEbooks && !isPickup;
+  // Só se pede a cotação com um código postal completo e válido para o país
+  const canQuote = needsShippingQuote && !!activeCountry && getPostalFormat(activeCountry).pattern.test(activeZip);
+  const shippingCalculated = canQuote && shippingZone !== null;
+
+  /* ── Portes calculados automaticamente (opções e preços da Batch) ── */
+  useEffect(() => {
+    setSelectedShippingId(null);
+    setQuotedOptions([]);
+    setShippingError('');
+    if (!canQuote) {
+      setShippingZone(null);
+      setShippingLoading(false);
+      return;
+    }
+    const zone = detectZone(activeCountry, activeZip);
+    setShippingZone(zone);
+    if (zone === 'BLOCKED') {
+      setShippingLoading(false);
+      return;
+    }
+
+    // Espera que o cliente pare de escrever; ignora respostas de moradas anteriores
+    let cancelled = false;
+    setShippingLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.post('/shipping/options', { country: activeCountry, zipcode: activeZip });
+        if (!cancelled) setQuotedOptions(res.data?.options ?? []);
+      } catch (err: any) {
+        if (!cancelled) setShippingError(err.response?.data?.message || t('shipping_quote_error'));
+      } finally {
+        if (!cancelled) setShippingLoading(false);
+      }
+    }, SHIPPING_QUOTE_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [canQuote, activeCountry, activeZip, quoteAttempt]);
 
   const shippingCost   = needsShippingQuote ? (selectedShipping?.price ?? 0) : 0;
   const discountAmount = appliedDiscount ? discountAmountFor(appliedDiscount, total) : 0;
@@ -487,7 +501,6 @@ export default function CheckoutPage() {
           {...register('postalCode', {
             required: true,
             validate: (v) => getPostalFormat(country).pattern.test(v.trim()) || t('postal_code_invalid', { hint: getPostalFormat(country).hint }),
-            onChange: () => !differentAddress && resetShipping(),
           })}
           className={`input ${errors.postalCode ? 'border-red-400' : ''}`}
           placeholder={getPostalFormat(country).placeholder}
@@ -541,7 +554,7 @@ export default function CheckoutPage() {
                   <label className="block text-sm font-medium mb-1">{t('country')} *</label>
                   <CountrySelect
                     value={country}
-                    onChange={(v) => { setCountry(v); if (!differentAddress) resetShipping(); }}
+                    onChange={setCountry}
                     error={!country}
                     isDigital={isAllEbooks}
                   />
@@ -555,10 +568,7 @@ export default function CheckoutPage() {
                   <input
                     type="checkbox"
                     checked={differentAddress}
-                    onChange={(e) => {
-                      setDifferentAddress(e.target.checked);
-                      resetShipping();
-                    }}
+                    onChange={(e) => setDifferentAddress(e.target.checked)}
                     className="w-4 h-4 rounded accent-brand-primary"
                   />
                   <span className="text-sm font-medium text-gray-700">
@@ -594,7 +604,6 @@ export default function CheckoutPage() {
                       {...register('shipPostalCode', {
                         required: differentAddress,
                         validate: (v) => !differentAddress || getPostalFormat(shipCountry).pattern.test((v ?? '').trim()) || t('postal_code_invalid', { hint: getPostalFormat(shipCountry).hint }),
-                        onChange: () => resetShipping(),
                       })}
                       className={`input ${errors.shipPostalCode ? 'border-red-400' : ''}`}
                       placeholder={getPostalFormat(shipCountry).placeholder}
@@ -605,7 +614,7 @@ export default function CheckoutPage() {
                     <label className="block text-sm font-medium mb-1">{t('country')} *</label>
                     <CountrySelect
                       value={shipCountry}
-                      onChange={(v) => { setShipCountry(v); resetShipping(); }}
+                      onChange={setShipCountry}
                       error={!shipCountry}
                     />
                   </div>
@@ -660,40 +669,18 @@ export default function CheckoutPage() {
 
               {isPickup && <PickupInfo />}
 
-              {/* Botão calcular */}
+              {/* Sem código postal válido ainda: as opções aparecem sozinhas quando estiver preenchido */}
               {!isPickup && !shippingCalculated && (
-                <div className="mb-4">
-                  <p className="text-sm text-gray-500 mb-3">
-                    {t('shipping_fill_hint')}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={calculateShipping}
-                    disabled={!canCalculate || shippingLoading}
-                    className="flex items-center gap-2 text-sm font-semibold text-brand-primary hover:underline disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed transition-colors"
-                  >
-                    <Calculator className="w-4 h-4" />
-                    {t('shipping_calculate')}
-                  </button>
-                </div>
+                <p className="text-sm text-gray-500 mb-4">{t('shipping_fill_hint')}</p>
               )}
 
-              {/* Resultado do cálculo */}
+              {/* Opções calculadas automaticamente */}
               {!isPickup && shippingCalculated && (
                 <>
                   {/* Zona detectada */}
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">
-                      {t('shipping_zone')} <span className="text-brand-dark">{shippingZone ? t(`zone_${shippingZone}`) : ''}</span>
-                    </p>
-                    <button
-                      type="button"
-                      onClick={resetShipping}
-                      className="text-xs text-gray-400 hover:text-gray-600 underline"
-                    >
-                      {t('shipping_change')}
-                    </button>
-                  </div>
+                  <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mb-3">
+                    {t('shipping_zone')} <span className="text-brand-dark">{shippingZone ? t(`zone_${shippingZone}`) : ''}</span>
+                  </p>
 
                   {shippingLoading && (
                     <p className="flex items-center gap-2 text-sm text-gray-500 py-2">
@@ -709,7 +696,7 @@ export default function CheckoutPage() {
                         <p className="text-sm font-semibold text-amber-800">
                           {shippingError || t('shipping_no_options')}
                         </p>
-                        <button type="button" onClick={calculateShipping} className="mt-2 text-sm font-semibold text-amber-800 hover:underline">
+                        <button type="button" onClick={() => setQuoteAttempt((n) => n + 1)} className="mt-2 text-sm font-semibold text-amber-800 hover:underline">
                           {t('try_again')}
                         </button>
                       </div>
