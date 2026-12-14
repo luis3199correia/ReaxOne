@@ -9,7 +9,7 @@ import { PublicSettings, SettingsService, activeFreeShippingThresholds } from '.
 import { paymentAvailability } from '../payments/payment-availability';
 import { DiscountsService } from '../discounts/discounts.service';
 import { PromotionsService } from '../promotions/promotions.service';
-import { ShippingQuote, batchServiceCode, detectZone, quoteShipping } from './shipping-rates';
+import { ShippingQuote, batchServiceCode, detectZone, isCanaryIslands, quoteShipping } from './shipping-rates';
 import { batchCart, batchCountryName, canMarkReadyForPickup, needsBatchShipment } from './batch-shipment';
 import { PICKUP_METHOD_ID } from './pickup';
 import { contactError, normalizeContact } from './order-contact';
@@ -376,7 +376,11 @@ export class OrdersService {
     country: string, postalCode: string, serviceCode: string | undefined, itemsTotal: number, settings: PublicSettings,
   ): Promise<ShippingQuote> {
     const zone = detectZone(country, postalCode);
-    if (zone === 'BLOCKED') throw new BadRequestException('Ainda não enviamos para este país.');
+    if (zone === 'BLOCKED') {
+      throw new BadRequestException(isCanaryIslands(country, postalCode)
+        ? 'Não fazemos envios para as Ilhas Canárias.'
+        : 'Ainda não enviamos para este país.');
+    }
     let options;
     try {
       options = await this.batchService.getAvailability(country, postalCode);

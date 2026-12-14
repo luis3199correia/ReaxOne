@@ -161,6 +161,8 @@
     "shipping_no_options": "There are no shipping options for this address.",
     "try_again": "Try again",
     "shipping_blocked_title": "We do not ship to this country",
+    "shipping_canary_title": "We don't ship to the Canary Islands",
+    "shipping_canary_text": "We currently can't ship to the Canary Islands (postcodes starting with 35 and 38). Contact us if you need help.",
     "shipping_blocked_text": "For now we only ship to Portugal, Spain and some European countries. Contact us to find out more.",
     "pickup_points": "Pickup points",
     "subtotal": "Subtotal",

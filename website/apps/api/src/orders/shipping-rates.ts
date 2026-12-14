@@ -19,15 +19,23 @@ export type ShippingZone =
 const ZONA2 = new Set(['AT', 'BE', 'CZ', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LT', 'NL', 'SI', 'SK']);
 const ZONA3 = new Set(['DK', 'EE', 'FI', 'LV', 'MT', 'PL', 'SE']);
 
+// Canárias (35xxx Las Palmas, 38xxx Santa Cruz de Tenerife): sem envios. Manter igual a apps/web/lib/shippingRates.ts
+const CANARY_PREFIXES = new Set(['35', '38']);
+
+export function isCanaryIslands(country: string, zip: string): boolean {
+  return country === 'ES' && CANARY_PREFIXES.has((zip ?? '').replace(/\D/g, '').slice(0, 2));
+}
+
 export function detectZone(country: string, zip: string): ShippingZone {
   const clean = (zip ?? '').replace(/\D/g, '');
+  if (isCanaryIslands(country, zip)) return 'BLOCKED';
 
   if (country === 'PT') {
     return clean.startsWith('9') ? 'PT_ILHAS' : 'PT_CONTINENTAL';
   }
   if (country === 'ES') {
     const prefix = clean.slice(0, 2);
-    return prefix === '07' || prefix === '35' || prefix === '38' ? 'ES_ILHAS' : 'ES_CONTINENTAL';
+    return prefix === '07' ? 'ES_ILHAS' : 'ES_CONTINENTAL'; // Baleares
   }
   if (ZONA2.has(country)) return 'ZONA2';
   if (ZONA3.has(country)) return 'ZONA3';

@@ -54,8 +54,16 @@ export function applyFreeShipping(
 const ZONA2 = new Set(['AT', 'BE', 'CZ', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LT', 'NL', 'SI', 'SK']);
 const ZONA3 = new Set(['DK', 'EE', 'FI', 'LV', 'MT', 'PL', 'SE']);
 
+// Canárias (35xxx, 38xxx): sem envios. Manter igual a apps/api/src/orders/shipping-rates.ts
+const CANARY_PREFIXES = new Set(['35', '38']);
+
+export function isCanaryIslands(country: string, zip: string): boolean {
+  return country === 'ES' && CANARY_PREFIXES.has((zip ?? '').replace(/\D/g, '').slice(0, 2));
+}
+
 export function detectZone(country: string, zip: string): ShippingZone {
   const clean = zip.replace(/\D/g, '');
+  if (isCanaryIslands(country, zip)) return 'BLOCKED';
 
   if (country === 'PT') {
     // Açores e Madeira: códigos postais começam por 9
@@ -64,10 +72,8 @@ export function detectZone(country: string, zip: string): ShippingZone {
 
   if (country === 'ES') {
     const prefix = clean.slice(0, 2);
-    // Baleares: 07xxx | Canárias: 35xxx, 38xxx
-    return prefix === '07' || prefix === '35' || prefix === '38'
-      ? 'ES_ILHAS'
-      : 'ES_CONTINENTAL';
+    // Baleares: 07xxx (as Canárias ficam bloqueadas acima)
+    return prefix === '07' ? 'ES_ILHAS' : 'ES_CONTINENTAL';
   }
 
   if (ZONA2.has(country)) return 'ZONA2';

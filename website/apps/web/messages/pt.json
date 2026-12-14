@@ -161,6 +161,8 @@
     "shipping_no_options": "Não há opções de envio para esta morada.",
     "try_again": "Tentar novamente",
     "shipping_blocked_title": "Não fazemos envios para este país",
+    "shipping_canary_title": "Não fazemos envios para as Ilhas Canárias",
+    "shipping_canary_text": "De momento não conseguimos enviar para as Canárias (códigos postais 35 e 38). Entra em contacto se precisares de ajuda.",
     "shipping_blocked_text": "De momento só enviamos para Portugal, Espanha e alguns países da Europa. Entra em contacto para saber mais.",
     "pickup_points": "Pontos de recolha",
     "subtotal": "Subtotal",

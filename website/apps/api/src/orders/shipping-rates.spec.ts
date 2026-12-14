@@ -41,6 +41,15 @@ describe('detectZone', () => {
     expect(detectZone('ES', '07001')).toBe('ES_ILHAS');
     expect(detectZone('US', '10001')).toBe('BLOCKED');
   });
+
+  it('bloqueia as Canárias (35xxx e 38xxx) e mantém as Baleares', () => {
+    expect(detectZone('ES', '35001')).toBe('BLOCKED');
+    expect(detectZone('ES', '38003')).toBe('BLOCKED');
+    expect(detectZone('ES', ' 38-003 ')).toBe('BLOCKED');
+    expect(detectZone('ES', '07001')).toBe('ES_ILHAS');
+    expect(detectZone('ES', '28001')).toBe('ES_CONTINENTAL');
+    expect(detectZone('PT', '3500-001')).toBe('PT_CONTINENTAL');
+  });
 });
 
 describe('batchServiceCode', () => {
