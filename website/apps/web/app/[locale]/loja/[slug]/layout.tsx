@@ -21,10 +21,12 @@ function summarize(text?: string | null): string {
 
 const HTTP_NOT_FOUND = 404;
 
-// Mesmo URL e opções em generateMetadata e no layout → o Next deduplica o pedido
+// Mesmo URL e opções em generateMetadata e no layout → o Next deduplica o pedido.
+// Sem cache: o redirect 308 abaixo (cacheado pelos browsers) não pode usar slugs desatualizados
+// depois de um produto mudar de slug/slugPt no backoffice.
 function fetchProduct(slug: string) {
   const apiUrl = serverApiUrl();
-  return fetch(`${apiUrl}/products/${encodeURIComponent(slug)}`, { next: { revalidate: 3600 } });
+  return fetch(`${apiUrl}/products/${encodeURIComponent(slug)}`, { cache: 'no-store' });
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

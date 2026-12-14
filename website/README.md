@@ -17,7 +17,7 @@ website/
 
 ## Pré-requisitos
 
-- **Node.js** >= 20 — [nodejs.org](https://nodejs.org)
+- **Node.js** >= 24 — [nodejs.org](https://nodejs.org)
 - **Docker Desktop** — para a base de dados local
 
 ## Instalação

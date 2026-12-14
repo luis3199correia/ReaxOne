@@ -1,0 +1,10 @@
+# Contexto de build = raiz do monorepo (os Dockerfiles fazem `COPY . .` + `npm ci`)
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/.env
+**/.env*.local
+**/*.tsbuildinfo
+**/coverage
+.git

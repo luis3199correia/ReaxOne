@@ -17,8 +17,17 @@
   "devDependencies": {
     "turbo": "latest"
   },
-  "packageManager": "npm@9.8.1",
+  "packageManager": "npm@11.21.3",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0"
+  },
+  "allowScripts": {
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "prisma": true,
+    "bcrypt": true,
+    "sharp": true,
+    "unrs-resolver": true,
+    "@nestjs/core": false
   }
 }
