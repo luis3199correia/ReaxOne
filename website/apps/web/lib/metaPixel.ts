@@ -7,7 +7,8 @@
  */
 import { readConsent } from './analytics';
 
-export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || '';
+// Pixel "ReaxOne Site". O ID é público (vai no HTML), tal como o do GTM; a variável só serve para o trocar.
+export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || '2123848218276544';
 
 const CURRENCY = 'EUR';
 const PIXEL_SCRIPT_SRC = 'https://connect.facebook.net/en_US/fbevents.js';
