@@ -5,6 +5,8 @@
  * a escolha do visitante fica em localStorage e é reaplicada no <head> em cada visita.
  */
 
+import { pixelPurchase } from './metaPixel';
+
 export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-MT8VFJ8L';
 
 export const CONSENT_STORAGE_KEY = 'reaxone_consent';
@@ -177,8 +179,14 @@ export function pushPendingPurchase(orderId: string) {
     if (!raw) return;
     sessionStorage.removeItem(key);
     const layer = dataLayer();
+    const event = JSON.parse(raw) as ReturnType<typeof buildPurchaseEvent>;
     layer?.push({ ecommerce: null }); // limpa o ecommerce anterior (recomendação do GTM)
-    layer?.push(JSON.parse(raw));
+    layer?.push(event);
+    pixelPurchase({
+      reference: event.ecommerce.transaction_id,
+      value:     event.ecommerce.value,
+      items:     event.ecommerce.items,
+    });
   } catch {
     // dados corrompidos ou armazenamento bloqueado: ignora
   }

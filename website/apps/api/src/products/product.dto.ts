@@ -18,6 +18,7 @@ import {
 import { isValidEbookKey } from '../ebooks/ebook-files';
 
 const MAX_FEATURED_REORDER = 200;
+export const MAX_RELATED_PRODUCTS = 12;
 const SKU_FORMAT = /^[A-Za-z0-9._-]{1,64}$/;
 
 const DOWNLOAD_URL_OPTIONS ={ protocols: ['http', 'https'], require_protocol: true };
@@ -50,6 +51,12 @@ export class CreateProductDto {
   @IsNotEmpty()
   @MaxLength(200)
   slug: string;
+
+  // URL em português (opcional). Vazio/null = o PT usa o `slug`.
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  slugPt?: string | null;
 
   // Referência do artigo na Batch; vazio na criação → gerado automaticamente (RX-0001…)
   @IsOptional()
@@ -102,9 +109,23 @@ export class CreateProductDto {
   @IsBoolean()
   featured?: boolean;
 
+  // Aparece primeiro na loja (ordenação por omissão), ex.: o Pack nos Ebooks
+  @IsOptional()
+  @IsBoolean()
+  pinnedInShop?: boolean;
+
   @IsOptional()
   @IsString()
   categoryId?: string;
+
+  // Produtos relacionados, pela ordem em que aparecem (substitui a lista atual)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_RELATED_PRODUCTS)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  relatedIds?: string[];
 
   // Ebooks pagos: PDF no bucket R2 privado, enviado em anexo após o pagamento (null limpa)
   @IsOptional()

@@ -7,12 +7,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCartStore } from '@/store/cart';
 import { isFreeEbook } from '@/store/cart.rules';
 import { useCategoryLabel } from '@/lib/category';
+import { productSlugFor } from '@/lib/productSlug';
 
 export interface Product {
   id: string;
   name: string;
   nameEn?: string;
   slug: string;
+  slugPt?: string | null;
   price: number;
   images: string[];
   category?: string;
@@ -22,6 +24,10 @@ export interface Product {
   badge?: string;
   isEbook?: boolean;
   isFreeEbook?: boolean;
+  /** Relacionados escolhidos no backoffice, pela ordem de apresentação. */
+  relatedIds?: string[];
+  /** Fixado no topo da loja (ordenação por omissão). */
+  pinnedInShop?: boolean;
 }
 
 interface ProductCardProps {
@@ -55,7 +61,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Link
-      href={{ pathname: '/loja/[slug]', params: { slug: product.slug } }}
+      href={{ pathname: '/loja/[slug]', params: { slug: productSlugFor(product, locale) } }}
       className="group relative bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden flex flex-col"
     >
       {/* Image */}

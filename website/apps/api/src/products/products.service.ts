@@ -3,6 +3,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductDto, UpdateProductDto } from './product.dto';
 import { isEbookProduct, isFreeEbook } from './free-ebook';
 import { buildBatchCatalogCsv, nextSku } from './batch-catalog';
+import { relatedIdsFor, normalizeSlugPt, withRelatedIds } from './product-slugs';
+
+const RELATED_INCLUDE = { relatedTo: { select: { relatedId: true }, orderBy: { position: 'asc' as const } } };
 
 /**
  * Versão pública do produto: nunca expõe o caminho do ficheiro do ebook
@@ -39,17 +42,18 @@ export class ProductsService {
   }
 
   async findAll(active = true, featured?: boolean) {
-    return this.prisma.product.findMany({
+    const products = await this.prisma.product.findMany({
       where: {
         ...(active ? { active: true } : {}),
         ...(featured !== undefined ? { featured } : {}),
       },
-      include: { category: true },
+      include: { category: true, ...RELATED_INCLUDE },
       // Destaques seguem a ordem definida no backoffice
       orderBy: featured
         ? [{ featuredOrder: 'asc' }, { createdAt: 'desc' }]
         : { createdAt: 'desc' },
     });
+    return products.map(withRelatedIds);
   }
 
   /** Grava a ordem dos destaques: a posição no array passa a ser o featuredOrder. */
@@ -75,13 +79,14 @@ export class ProductsService {
     return (_max.featuredOrder ?? -1) + 1;
   }
 
+  /** Aceita o slug (EN e URLs antigos) ou o slugPt; a página redireciona para o do idioma. */
   async findBySlug(slug: string) {
-    const product = await this.prisma.product.findUnique({
-      where: { slug },
-      include: { category: true, variants: true },
+    const product = await this.prisma.product.findFirst({
+      where:   { OR: [{ slug }, { slugPt: slug }] },
+      include: { category: true, variants: true, ...RELATED_INCLUDE },
     });
     if (!product) throw new NotFoundException('Produto não encontrado');
-    return product;
+    return withRelatedIds(product);
   }
 
   async findById(id: string) {
@@ -94,9 +99,15 @@ export class ProductsService {
   }
 
   async create(data: CreateProductDto) {
+    const { relatedIds, slugPt, ...rest } = data;
     const order = data.featured ? { featuredOrder: await this.nextFeaturedOrder() } : {};
     const sku = data.sku?.trim() || await this.generateSku();
-    return this.withSkuConflict(() => this.prisma.product.create({ data: { ...data, sku, ...order } }));
+    const slugPtData = slugPt !== undefined ? { slugPt: normalizeSlugPt(slugPt) } : {};
+    await this.assertSlugsFree(null, rest.slug, slugPtData.slugPt);
+    if (relatedIds !== undefined) await this.assertRelatedExist(relatedIdsFor('', relatedIds));
+    const product = await this.withSkuConflict(() => this.prisma.product.create({ data: { ...rest, ...slugPtData, sku, ...order } }));
+    if (relatedIds !== undefined) await this.setRelated(product.id, relatedIds);
+    return product;
   }
 
   async update(id: string, data: UpdateProductDto) {
@@ -106,9 +117,55 @@ export class ProductsService {
       if (current && !current.featured) order = { featuredOrder: await this.nextFeaturedOrder() };
     }
     // SKU vazio na edição = manter o atual (a Batch identifica o artigo por ele)
-    const { sku, ...rest } = data;
+    const { sku, relatedIds, slugPt, ...rest } = data;
     const skuData = sku?.trim() ? { sku: sku.trim() } : {};
-    return this.withSkuConflict(() => this.prisma.product.update({ where: { id }, data: { ...rest, ...skuData, ...order } }));
+    const slugPtData = slugPt !== undefined ? { slugPt: normalizeSlugPt(slugPt) } : {};
+    await this.assertSlugsFree(id, rest.slug, slugPtData.slugPt);
+    // Validados antes de gravar: um erro nos relacionados não deixa o produto meio guardado
+    if (relatedIds !== undefined) await this.assertRelatedExist(relatedIdsFor(id, relatedIds));
+    const product = await this.withSkuConflict(
+      () => this.prisma.product.update({ where: { id }, data: { ...rest, ...slugPtData, ...skuData, ...order } }),
+    );
+    if (relatedIds !== undefined) await this.setRelated(id, relatedIds);
+    return product;
+  }
+
+  /** Substitui os relacionados de um produto; a posição no array é a ordem de apresentação. */
+  private async setRelated(productId: string, ids: string[]) {
+    const relatedIds = relatedIdsFor(productId, ids);
+    await this.prisma.$transaction([
+      this.prisma.productRelation.deleteMany({ where: { productId } }),
+      this.prisma.productRelation.createMany({
+        data: relatedIds.map((relatedId, position) => ({ productId, relatedId, position })),
+      }),
+    ]);
+  }
+
+  private async assertRelatedExist(ids: string[]) {
+    const count = await this.prisma.product.count({ where: { id: { in: ids } } });
+    if (count !== ids.length) {
+      throw new BadRequestException('A lista de relacionados contém produtos inexistentes.');
+    }
+  }
+
+  /**
+   * O slug e o slugPt partilham o mesmo espaço de URLs (/loja/<x> procura nos dois),
+   * por isso nenhum pode repetir o slug ou o slugPt de outro produto.
+   */
+  private async assertSlugsFree(id: string | null, slug?: string, slugPt?: string | null) {
+    const values = [slug, slugPt].filter((v): v is string => !!v);
+    if (values.length === 0) return;
+    if (slug && slugPt && slug === slugPt) {
+      throw new BadRequestException('O slug PT tem de ser diferente do slug principal.');
+    }
+    const clash = await this.prisma.product.findFirst({
+      where: {
+        ...(id ? { id: { not: id } } : {}),
+        OR: [{ slug: { in: values } }, { slugPt: { in: values } }],
+      },
+      select: { name: true },
+    });
+    if (clash) throw new ConflictException(`O URL já é usado pelo produto "${clash.name}".`);
   }
 
   /** CSV do catálogo (produtos físicos) para importar na Batch. */

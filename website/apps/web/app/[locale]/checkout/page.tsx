@@ -21,6 +21,7 @@ import { useSettings } from '@/components/providers/SettingsProvider';
 import { PICKUP_METHOD_ID, PICKUP_PLACE } from '@/lib/pickup';
 import PickupInfo from '@/components/shop/PickupInfo';
 import GiftPicker from '@/components/checkout/GiftPicker';
+import CheckoutSuggestions from '@/components/checkout/CheckoutSuggestions';
 import {
   GiftSelection,
   giftLabel,
@@ -30,6 +31,7 @@ import {
 } from '@/lib/giftPromotion';
 import { PaymentAction, useApplePayAvailable, useAvailablePaymentMethods } from '@/lib/payments';
 import { savePendingPurchase } from '@/lib/analytics';
+import { pixelInitiateCheckout } from '@/lib/metaPixel';
 import { buildSurveyOptIn, savePendingSurvey } from '@/lib/customerReviews';
 
 const NOTES_MAX_LENGTH = 500;
@@ -232,6 +234,14 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (giftsChosen > giftsEligible) setGiftSelection({});
   }, [giftsChosen, giftsEligible]);
+
+  // InitiateCheckout: uma vez, quando o carrinho já tem os preços do catálogo
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || !cartReady || items.length === 0) return;
+    checkoutTracked.current = true;
+    pixelInitiateCheckout(items.map((i) => ({ slug: i.slug ?? '', price: i.price, quantity: i.quantity })));
+  }, [cartReady, items]);
 
   // Se o carrinho mudar, o código tem de ser revalidado (ex.: compra mínima)
   useEffect(() => {
@@ -886,6 +896,7 @@ export default function CheckoutPage() {
                 );
               })}
             </div>
+            <CheckoutSuggestions />
             {/* Código de desconto */}
             <div className="border-t pt-4 mb-4">
               {appliedDiscount ? (

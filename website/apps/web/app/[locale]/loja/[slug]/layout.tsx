@@ -1,7 +1,8 @@
 import { serverApiUrl } from '@/lib/serverApi';
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { localeAlternates } from '@/lib/seo';
+import { productAlternates, productPath, productSlugFor } from '@/lib/productSlug';
 import { buildProductJsonLd, jsonLdScript, type JsonLdProduct } from '@/lib/productJsonLd';
 import type { Locale } from '@/i18n/config';
 
@@ -42,6 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
     if (!res.ok) throw new Error();
     const p: {
+      slug: string; slugPt?: string | null;
       name: string; nameEn?: string; description?: string; descriptionEn?: string; images: string[]; price: number;
     } = await res.json();
 
@@ -56,7 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: name,
       description,
-      alternates,
+      alternates: productAlternates(p, locale),
       openGraph: {
         title: `${name} | ReaxOne`,
         description,
@@ -81,6 +83,12 @@ export default async function ProductLayout({ children, params }: Props & { chil
 
   // Dados estruturados (imagens, preço, stock) no HTML do servidor — a página é client-side
   const product: JsonLdProduct | null = res?.ok ? await res.json().catch(() => null) : null;
+
+  // URL com o slug do outro idioma (ou um slug PT antigo) → URL certo deste idioma.
+  // Mantém os links antigos (ex.: nos PDFs) a funcionar.
+  if (product && decodeURIComponent(slug) !== productSlugFor(product, locale)) {
+    permanentRedirect(productPath(product, locale as Locale));
+  }
   const jsonLd = product ? buildProductJsonLd(product, locale as Locale) : null;
 
   return (

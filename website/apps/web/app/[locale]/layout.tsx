@@ -10,6 +10,7 @@ import { fetchPublicSettings } from '@/lib/settings';
 import { BASE_URL } from '@/lib/seo';
 import { GoogleTagHead, GoogleTagNoScript } from '@/components/analytics/GoogleTag';
 import CookieConsent from '@/components/analytics/CookieConsent';
+import MetaPixel from '@/components/analytics/MetaPixel';
 import '../globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -100,6 +101,7 @@ export default async function LocaleLayout({
           <SettingsProvider value={settings}>
             <ConditionalShell>{children}</ConditionalShell>
             <CookieConsent />
+            <MetaPixel />
           </SettingsProvider>
         </NextIntlClientProvider>
       </body>

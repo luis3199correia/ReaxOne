@@ -1,6 +1,6 @@
 import type { Locale } from '@/i18n/config';
-import { localizePath } from '@/i18n/routing';
 import { BASE_URL, absoluteUrl } from '@/lib/seo';
+import { productPath } from '@/lib/productSlug';
 
 // Dados estruturados schema.org/Product para a página do produto.
 // O Google lê daqui as imagens, o preço e a disponibilidade quando cria
@@ -18,6 +18,7 @@ export interface JsonLdProduct {
   name: string;
   nameEn?: string | null;
   slug: string;
+  slugPt?: string | null;
   description?: string | null;
   descriptionEn?: string | null;
   color?: string | null;
@@ -45,7 +46,7 @@ export function buildProductJsonLd(p: JsonLdProduct, locale: Locale): Record<str
   const name = plainText((isEn && p.nameEn?.trim()) || p.name, NAME_MAX);
   const description = plainText((isEn ? p.descriptionEn || p.description : p.description) || name, DESCRIPTION_MAX);
   const color = ((isEn && p.colorEn?.trim()) || p.color?.trim()) || undefined;
-  const url = `${BASE_URL}${localizePath(locale, `/loja/${p.slug}`)}`;
+  const url = `${BASE_URL}${productPath(p, locale)}`;
   const images = (p.images ?? []).filter(Boolean).map(absoluteUrl);
 
   return {

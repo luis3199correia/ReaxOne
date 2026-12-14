@@ -1,4 +1,7 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable, Logger, NotFoundException, BadRequestException, ConflictException, ServiceUnavailableException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BATCH_STATUS, BatchService } from '../batch/batch.service';
 import { MailService } from '../mail/mail.service';
@@ -15,6 +18,7 @@ import { IfthenpayClient } from '../payments/ifthenpay.client';
 import { InvoicingService } from '../invoicing/invoicing.service';
 import { isEbookProduct, isFreeEbook } from '../products/free-ebook';
 import { EbooksService } from '../ebooks/ebooks.service';
+import { StockMove, orderStockLines, stockMoveForDelete, stockMoveForStatus } from './order-stock';
 import {
   OnlineMethod, amountMatches, enabledOnlineMethods, isOnlineMethod, normalizeMbwayPhone,
 } from '../payments/ifthenpay.rules';
@@ -503,9 +507,19 @@ export class OrdersService {
       }
     }
 
-    const order = await this.prisma.order.update({
-      where: { id },
-      data:  { status: status as any },
+    const order = await this.prisma.$transaction(async (tx) => {
+      const current = await tx.order.findUnique({ where: { id }, select: { status: true } });
+      if (!current) throw new NotFoundException('Encomenda não encontrada');
+      // Só muda se o estado ainda for o lido: dois pedidos em simultâneo não devolvem o stock duas vezes
+      const updated = await tx.order.updateMany({
+        where: { id, status: current.status },
+        data:  { status: status as any },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException('A encomenda mudou entretanto. Atualiza a página e tenta de novo.');
+      }
+      await this.applyStockMove(tx, id, stockMoveForStatus(current.status, status));
+      return tx.order.findUniqueOrThrow({ where: { id } });
     });
 
     // Notificar cliente por email em background
@@ -524,21 +538,63 @@ export class OrdersService {
   }
 
   async remove(id: string) {
-    await this.prisma.$transaction([
-      this.prisma.payment.deleteMany({ where: { orderId: id } }),
-      this.prisma.orderItem.deleteMany({ where: { orderId: id } }),
-      this.prisma.order.delete({ where: { id } }),
-    ]);
+    const deleted = await this.deleteOrders([id]);
+    if (deleted === 0) throw new NotFoundException('Encomenda não encontrada');
     return { id };
   }
 
   async removeMany(ids: string[]) {
-    await this.prisma.$transaction([
-      this.prisma.payment.deleteMany({ where: { orderId: { in: ids } } }),
-      this.prisma.orderItem.deleteMany({ where: { orderId: { in: ids } } }),
-      this.prisma.order.deleteMany({ where: { id: { in: ids } } }),
-    ]);
+    await this.deleteOrders(ids);
     return { ids };
+  }
+
+  /** Apaga encomendas e devolve o stock das que ainda não estavam canceladas. */
+  private async deleteOrders(ids: string[]): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      // Bloqueia as encomendas: um duplo clique ou um cancelamento em paralelo esperam e não devolvem o stock duas vezes
+      await this.lockOrders(tx, ids);
+      const orders = await tx.order.findMany({ where: { id: { in: ids } }, select: { id: true, status: true } });
+      for (const order of orders) {
+        await this.applyStockMove(tx, order.id, stockMoveForDelete(order.status));
+      }
+      const found = orders.map((o) => o.id);
+      await tx.payment.deleteMany({ where: { orderId: { in: found } } });
+      await tx.orderItem.deleteMany({ where: { orderId: { in: found } } });
+      const { count } = await tx.order.deleteMany({ where: { id: { in: found } } });
+      return count;
+    });
+  }
+
+  /** SELECT … FOR UPDATE: as outras transações sobre estas encomendas esperam por esta. */
+  private async lockOrders(tx: Prisma.TransactionClient, ids: string[]) {
+    if (ids.length === 0) return;
+    await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Order" WHERE "id" IN (${Prisma.join(ids)}) FOR UPDATE`);
+  }
+
+  /**
+   * Devolve (restock) ou volta a descontar (consume) o stock das linhas físicas da encomenda.
+   * Ao reativar, só desconta se houver stock: o admin tem de o repor primeiro.
+   */
+  private async applyStockMove(tx: Prisma.TransactionClient, orderId: string, move: StockMove) {
+    if (!move) return;
+    const items = await tx.orderItem.findMany({
+      where:   { orderId },
+      include: { product: { select: { name: true, ebookFile: true, ebookFileEn: true, category: { select: { slug: true } } } } },
+    });
+    for (const line of orderStockLines(items)) {
+      if (move === 'restock') {
+        await tx.product.update({ where: { id: line.productId }, data: { stock: { increment: line.quantity } } });
+        continue;
+      }
+      const updated = await tx.product.updateMany({
+        where: { id: line.productId, stock: { gte: line.quantity } },
+        data:  { stock: { decrement: line.quantity } },
+      });
+      if (updated.count === 0) {
+        const name = items.find((i) => i.productId === line.productId)?.product?.name ?? line.productId;
+        throw new BadRequestException(`Sem stock suficiente de "${name}" para reativar a encomenda.`);
+      }
+    }
   }
 
   async updateManyStatus(ids: string[], status: string) {
@@ -549,17 +605,24 @@ export class OrdersService {
   async confirmPayment(orderId: string) {
     const existing = await this.prisma.order.findUnique({ where: { id: orderId }, select: { status: true } });
     if (!existing) throw new NotFoundException('Encomenda não encontrada');
-    const [payment, order] = await this.prisma.$transaction([
-      this.prisma.payment.update({
-        where: { orderId },
-        data:  { status: 'CONFIRMED', confirmedAt: new Date() },
-      }),
-      this.prisma.order.update({
-        where: { id: orderId },
-        data:  { status: 'PAID' },
-        include: { items: true, payment: true },
-      }),
-    ]);
+    const [payment, order] = await this.prisma.$transaction(async (tx) => {
+      // Estado relido com a encomenda bloqueada (pode ter sido cancelada entretanto).
+      // Encomenda cancelada (stock já devolvido) que afinal foi paga: o stock volta a sair
+      await this.lockOrders(tx, [orderId]);
+      const current = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } });
+      await this.applyStockMove(tx, orderId, stockMoveForStatus(current.status, 'PAID'));
+      return Promise.all([
+        tx.payment.update({
+          where: { orderId },
+          data:  { status: 'CONFIRMED', confirmedAt: new Date() },
+        }),
+        tx.order.update({
+          where: { id: orderId },
+          data:  { status: 'PAID' },
+          include: { items: true, payment: true },
+        }),
+      ]);
+    });
     // Encomenda online que nunca chegou a ser confirmada: falta o admin e a Batch
     this.afterPaid(order, { isOnline: existing.status === 'AWAITING_PAYMENT' && payment.providerRef !== null });
     return [payment, order];
@@ -584,26 +647,32 @@ export class OrdersService {
     }
     if (payment.status === 'CONFIRMED') return { ok: true, already: true };
 
-    const wasCancelled = payment.order.status === 'CANCELLED';
-    const order = await this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.payment.updateMany({
         where: { id: payment.id, status: { not: 'CONFIRMED' } },
         data:  { status: 'CONFIRMED', confirmedAt: new Date() },
       });
       if (updated.count === 0) return null; // outra notificação chegou primeiro
+      // Estado relido com a encomenda bloqueada: o admin pode tê-la cancelado (e devolvido o stock) entretanto.
+      // O pagamento já foi recebido, por isso o stock sai mesmo que fique negativo.
+      await this.lockOrders(tx, [payment.orderId]);
+      const current = await tx.order.findUniqueOrThrow({ where: { id: payment.orderId }, select: { status: true } });
+      const wasCancelled = current.status === 'CANCELLED';
       if (wasCancelled) {
         for (const item of payment.order.items) {
           if (item.product && isEbookProduct(item.product)) continue;
           await tx.product.update({ where: { id: item.productId }, data: { stock: { decrement: item.quantity } } });
         }
       }
-      return tx.order.update({
+      const order = await tx.order.update({
         where:   { id: payment.orderId },
         data:    { status: 'PAID' },
         include: { items: true, payment: true },
       });
+      return { order, wasCancelled };
     });
-    if (!order) return { ok: true, already: true };
+    if (!result) return { ok: true, already: true };
+    const { order, wasCancelled } = result;
 
     this.afterPaid(order, { isOnline: true });
     if (wasCancelled) {

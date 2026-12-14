@@ -73,6 +73,7 @@ model Product {
   name          String
   nameEn        String?
   slug          String   @unique
+  slugPt        String?  @unique // URL em PT (opcional); sem ele o PT usa o `slug`
   sku           String?  @unique // referência do artigo na Batch (ex.: RX-0001)
   description   String?
   descriptionEn String?
@@ -85,6 +86,7 @@ model Product {
   active      Boolean  @default(true)
   featured    Boolean  @default(false)
   featuredOrder Int    @default(0) // ordem na página inicial (menor = primeiro)
+  pinnedInShop  Boolean @default(false) // aparece primeiro na loja (ordenação por omissão)
   ebookFile   String?  // ebook pago: chave do PDF no bucket R2 privado — PT
   ebookFileEn String?  // ebook pago: chave do PDF no bucket R2 privado — EN
   downloadUrl   String? // link público de download (ebooks gratuitos) — PT
@@ -100,6 +102,22 @@ model Product {
 
   giftPromotionTriggers GiftPromotionTrigger[]
   giftPromotionGifts    GiftPromotionGift[]
+
+  relatedTo   ProductRelation[] @relation("ProductRelated")
+  relatedFrom ProductRelation[] @relation("RelatedProduct")
+}
+
+// Produtos relacionados escolhidos no backoffice, pela ordem de `position`
+model ProductRelation {
+  productId String
+  relatedId String
+  position  Int    @default(0)
+
+  product Product @relation("ProductRelated", fields: [productId], references: [id], onDelete: Cascade)
+  related Product @relation("RelatedProduct", fields: [relatedId], references: [id], onDelete: Cascade)
+
+  @@id([productId, relatedId])
+  @@index([relatedId])
 }
 
 model Variant {

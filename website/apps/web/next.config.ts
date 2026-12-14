@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { routing, localizePath } from './i18n/routing';
 import { LEGACY_PRODUCT_SLUGS, LEGACY_PATHS } from './lib/legacyRedirects';
-import { SHORT_LINKS } from './lib/shortLinks';
+import { PRODUCT_SHORT_LINKS, SHORT_LINKS } from './lib/shortLinks';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
@@ -52,6 +52,17 @@ function shortLinkRedirects() {
   );
 }
 
+// /guia → página do produto (o slug PT, se existir, é resolvido pela própria página)
+function productShortLinkRedirects() {
+  return PRODUCT_SHORT_LINKS.flatMap(({ paths, locale, slug }) =>
+    paths.map((source) => ({
+      source,
+      destination: localizePath(locale, `/loja/${slug}`),
+      permanent: false,
+    })),
+  );
+}
+
 function legacyPathRedirects(): Redirect[] {
   return Object.entries(LEGACY_PATHS).flatMap(([oldPath, internal]) =>
     routing.locales.map((l) => redirect(`/${l}${oldPath}`, localizePath(l, internal))),
@@ -64,6 +75,7 @@ const nextConfig: NextConfig = {
     // Os mais específicos primeiro: o Next aplica o primeiro que coincidir
     return [
       ...shortLinkRedirects(),
+      ...productShortLinkRedirects(),
       ...legacyProductRedirects(),
       ...legacyPathRedirects(),
       ...legacyLocaleRedirects(),

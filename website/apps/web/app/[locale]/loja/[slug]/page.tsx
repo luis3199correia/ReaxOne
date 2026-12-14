@@ -4,7 +4,7 @@ import { useState, useEffect, use } from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { useLocale, useTranslations, useMessages } from 'next-intl';
-import { ShoppingCart, ChevronLeft, Check, Shield, Truck, Loader2, Download } from 'lucide-react';
+import { ShoppingCart, ChevronLeft, Check, Shield, Truck, Loader2, Download, Mail, Star } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
 import { isFreeEbook } from '@/store/cart.rules';
 import ProductCard, { Product } from '@/components/shop/ProductCard';
@@ -13,6 +13,9 @@ import { useCategoryLabel } from '@/lib/category';
 import { formatEuro, getFreeShippingThresholds } from '@/lib/settings';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { ShopQuery, readShopQuery } from '@/lib/shopNavigation';
+import { pixelLead, pixelViewContent } from '@/lib/metaPixel';
+import { relatedProducts } from '@/lib/relatedProducts';
+import { GoogleRating, useGoogleRating } from '@/lib/googleRating';
 
 interface Props {
   params: Promise<{ locale: string; slug: string }>;
@@ -40,6 +43,7 @@ function toProduct(p: any): FullProduct {
     name: p.name,
     nameEn: p.nameEn ?? undefined,
     slug: p.slug,
+    slugPt: p.slugPt ?? null,
     price: p.price,
     images: p.images ?? [],
     category: p.category?.name ?? undefined,
@@ -52,12 +56,16 @@ function toProduct(p: any): FullProduct {
     isFreeEbook: !!p.isFreeEbook,
     downloadUrl: p.downloadUrl ?? undefined,
     downloadUrlEn: p.downloadUrlEn ?? undefined,
+    relatedIds: p.relatedIds ?? [],
+    pinnedInShop: !!p.pinnedInShop,
   };
 }
 
-function FreeEbookDownload({ product, locale }: { product: FullProduct; locale: string }) {
+function FreeEbookDownload({ product, locale, name }: { product: FullProduct; locale: string; name: string }) {
   const t = useTranslations('shop');
   const { primary, other } = downloadLinks(product, locale);
+  // Escolas e clubes: o download de um guia gratuito conta como Lead
+  const trackLead = () => pixelLead(name);
 
   return (
     <div className="mb-4">
@@ -68,6 +76,7 @@ function FreeEbookDownload({ product, locale }: { product: FullProduct; locale: 
             href={primary}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={trackLead}
             className="flex items-center justify-center gap-3 w-full py-4 rounded-xl text-lg font-bold bg-brand-primary text-white hover:bg-red-700 transition-all duration-200"
           >
             <Download className="w-5 h-5" /> {t('download_ebook')}
@@ -77,6 +86,7 @@ function FreeEbookDownload({ product, locale }: { product: FullProduct; locale: 
               href={other}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={trackLead}
               className="block text-center text-sm text-brand-muted hover:text-brand-primary underline mt-3"
             >
               {t('download_other_lang')}
@@ -116,32 +126,36 @@ export default function ProductPage({ params: paramsPromise }: Props) {
 
   useEffect(() => {
     setLoading(true);
-    api.get(`/products/${slug}`)
-      .then((res) => {
-        setProduct(toProduct(res.data));
+    const productRequest = api.get(`/products/${slug}`).then((res) => toProduct(res.data));
+    productRequest
+      .then((p) => {
+        setProduct(p);
         setActiveImg(0);
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
 
-    api.get('/products')
-      .then((res) => {
-        const all: Product[] = res.data.map(toProduct);
-        setRelated(all.filter((p) => p.slug !== slug).slice(0, 4));
-      })
+    // Relacionados escolhidos no backoffice (pela ordem definida); sem escolha, outros produtos
+    Promise.all([productRequest, api.get('/products')])
+      .then(([p, res]) => setRelated(relatedProducts(p, res.data.map(toProduct))))
       .catch(() => {});
   }, [slug]);
+
+  // ViewContent: uma vez por produto aberto
+  useEffect(() => {
+    if (product) pixelViewContent({ slug: product.slug, name: product.name, price: product.price });
+  }, [product]);
 
   function getTranslatedDescription(): string {
     if (locale === 'en' && product?.descriptionEn) return product.descriptionEn;
     const productMessages = messages?.products as Record<string, { description?: string }> | undefined;
-    return productMessages?.[slug]?.description ?? product?.description ?? '';
+    return productMessages?.[product?.slug ?? slug]?.description ?? product?.description ?? '';
   }
 
   function getTranslatedName(): string {
     if (locale === 'en' && product?.nameEn) return product.nameEn;
     const productMessages = messages?.products as Record<string, { name?: string }> | undefined;
-    return productMessages?.[slug]?.name ?? product?.name ?? '';
+    return productMessages?.[product?.slug ?? slug]?.name ?? product?.name ?? '';
   }
 
   function handleAddToCart() {
@@ -181,6 +195,7 @@ export default function ProductPage({ params: paramsPromise }: Props) {
 
   const isOutOfStock = product.stock === 0;
   const freeEbook = isFreeEbook(product);
+  const isEbook = !!product.isEbook;
 
   return (
     <div className="min-h-screen bg-white">
@@ -255,18 +270,23 @@ export default function ProductPage({ params: paramsPromise }: Props) {
             <h1 className="text-3xl lg:text-4xl font-bold text-brand-dark mb-4 leading-tight">
               {getTranslatedName()}
             </h1>
-            <p className="text-3xl font-bold text-brand-primary mb-6">
-              {product.price === 0 ? t('free') : `€${product.price.toFixed(2)}`}
-            </p>
-            <p className="text-gray-600 leading-relaxed mb-8">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-6">
+              <p className="text-3xl font-bold text-brand-primary">
+                {product.price === 0 ? t('free') : `€${product.price.toFixed(2)}`}
+              </p>
+              {isEbook && <ProductGoogleRating locale={locale} />}
+            </div>
+            {/* pre-line: as mudanças de linha da descrição do backoffice aparecem na página */}
+            <p className="text-gray-600 leading-relaxed mb-8 whitespace-pre-line">
               {getTranslatedDescription()}
             </p>
 
             {freeEbook ? (
-              <FreeEbookDownload product={product} locale={locale} />
+              <FreeEbookDownload product={product} locale={locale} name={product.name} />
             ) : (
             <>
-            {/* Stock */}
+            {/* Stock (os ebooks não têm stock a mostrar) */}
+            {!isEbook && (
             <div className="flex items-center gap-2 mb-6">
               {isOutOfStock ? (
                 <span className="text-sm text-red-500 font-medium">{t('out_of_stock')}</span>
@@ -279,6 +299,7 @@ export default function ProductPage({ params: paramsPromise }: Props) {
                 </>
               )}
             </div>
+            )}
 
             {/* Quantidade */}
             <div className="mb-8">
@@ -322,7 +343,12 @@ export default function ProductPage({ params: paramsPromise }: Props) {
 
             {/* Trust badges */}
             <div className="flex flex-col gap-3 pt-6 border-t border-gray-100">
-              {getFreeShippingThresholds(settings).pt > 0 && (
+              {isEbook ? (
+                <div className="flex items-center gap-3 text-sm text-gray-600">
+                  <Mail className="w-4 h-4 text-brand-green flex-shrink-0" />
+                  <span>{t('ebook_instant_delivery')}</span>
+                </div>
+              ) : getFreeShippingThresholds(settings).pt > 0 && (
                 <div className="flex items-center gap-3 text-sm text-gray-600">
                   <Truck className="w-4 h-4 text-brand-green flex-shrink-0" />
                   <span>{t('shipping_free', { amount: formatEuro(getFreeShippingThresholds(settings).pt, locale) })}</span>
@@ -351,5 +377,30 @@ export default function ProductPage({ params: paramsPromise }: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+/** "⭐ 5,0 · 13 avaliações no Google" (dados reais do Perfil da Empresa; escondido sem dados). */
+function ProductGoogleRating({ locale }: { locale: string }) {
+  const t = useTranslations('shop');
+  const rating: GoogleRating | null = useGoogleRating(locale);
+  if (!rating) return null;
+  const value = rating.rating.toLocaleString(locale === 'en' ? 'en-GB' : 'pt-PT', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const content = (
+    <>
+      <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+      {t('google_rating', { rating: value, count: rating.total })}
+    </>
+  );
+  const className = 'inline-flex items-center gap-1.5 text-sm text-gray-600';
+  return rating.mapsUrl ? (
+    <a href={rating.mapsUrl} target="_blank" rel="noopener noreferrer" className={`${className} hover:text-brand-primary`}>
+      {content}
+    </a>
+  ) : (
+    <span className={className}>{content}</span>
   );
 }

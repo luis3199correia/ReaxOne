@@ -3,6 +3,7 @@ import { PaymentMethod } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { IfthenpayClient } from '../payments/ifthenpay.client';
 import { GATEWAY_RETURN_PARAM, OnlineMethod, paymentDeadline, providerRefFor } from '../payments/ifthenpay.rules';
+import { orderStockLines } from './order-stock';
 
 const EXPIRY_SWEEP_INTERVAL_MS = 5 * 60_000;
 const ONLINE_PAYMENT_METHODS: PaymentMethod[] = ['MBWAY', 'MULTIBANCO', 'CARD', 'APPLE_PAY', 'GOOGLE_PAY'];
@@ -100,11 +101,11 @@ export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
 
       const order = await tx.order.findUnique({
         where:   { id: orderId },
-        include: { items: { include: { product: { select: { ebookFile: true } } } } },
+        include: { items: { include: { product: { select: { ebookFile: true, ebookFileEn: true, category: { select: { slug: true } } } } } } },
       });
-      for (const item of order?.items ?? []) {
-        if (item.product?.ebookFile) continue; // ebooks não descontam stock
-        await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+      // ebooks não descontam stock
+      for (const line of orderStockLines(order?.items ?? [])) {
+        await tx.product.update({ where: { id: line.productId }, data: { stock: { increment: line.quantity } } });
       }
       if (order?.discountCode) {
         await tx.discountCode.updateMany({

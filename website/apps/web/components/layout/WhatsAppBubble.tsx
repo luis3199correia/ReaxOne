@@ -1,15 +1,48 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { whatsappUrl } from '@/lib/settings';
 import { useSettings } from '@/components/providers/SettingsProvider';
+import { pixelContact } from '@/lib/metaPixel';
+
+const DISMISSED_KEY = 'reaxone_whatsapp_tooltip_closed';
+// Espera antes de mostrar o balão, para não tapar o título do produto no telemóvel
+const TOOLTIP_DELAY_MS = 5000;
+
+function wasDismissed(): boolean {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberDismissed() {
+  try {
+    localStorage.setItem(DISMISSED_KEY, '1');
+  } catch {
+    // armazenamento bloqueado: o balão fica fechado só nesta página
+  }
+}
 
 export default function WhatsAppBubble() {
-  const [tooltip, setTooltip] = useState(true);
+  // Começa escondido: só aparece passados uns segundos e nunca depois de o cliente o fechar
+  const [tooltip, setTooltip] = useState(false);
   const t = useTranslations('whatsapp');
   const settings = useSettings();
+
+  useEffect(() => {
+    if (wasDismissed()) return;
+    const timer = setTimeout(() => setTooltip(true), TOOLTIP_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  function closeTooltip() {
+    setTooltip(false);
+    rememberDismissed();
+  }
 
   if (!settings.whatsappEnabled) return null;
 
@@ -22,7 +55,7 @@ export default function WhatsAppBubble() {
         <div className="flex items-center gap-2 bg-white rounded-xl shadow-lg border border-gray-100 px-4 py-2.5 text-sm max-w-[220px] animate-fade-in">
           <span className="text-gray-700 leading-snug">{t('tooltip')}</span>
           <button
-            onClick={() => setTooltip(false)}
+            onClick={closeTooltip}
             className="text-gray-400 hover:text-gray-600 flex-shrink-0 ml-1"
             aria-label="Fechar"
           >
@@ -36,7 +69,7 @@ export default function WhatsAppBubble() {
         href={waUrl}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => setTooltip(false)}
+        onClick={() => { closeTooltip(); pixelContact('whatsapp_bubble'); }}
         aria-label="WhatsApp"
         className="w-14 h-14 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-xl hover:bg-[#1ebe5c] hover:scale-110 transition-all duration-200"
       >

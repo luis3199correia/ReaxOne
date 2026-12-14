@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { ProductsService } from './products.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -7,10 +7,15 @@ function makePrisma() {
     product: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
       count: jest.fn(),
       update: jest.fn((args) => args),
       create: jest.fn((args) => args),
       aggregate: jest.fn(),
+    },
+    productRelation: {
+      deleteMany: jest.fn((args) => args),
+      createMany: jest.fn((args) => args),
     },
     $transaction: jest.fn().mockResolvedValue([]),
   };
@@ -90,5 +95,71 @@ describe('ProductsService — ordem dos destaques', () => {
     await service.create({ name: 'N', slug: 'n', price: 1, featured: true });
 
     expect(prisma.product.create.mock.calls[0][0].data.featuredOrder).toBe(0);
+  });
+});
+
+describe('ProductsService — slug PT e relacionados', () => {
+  it('procura o produto pelo slug ou pelo slug PT', async () => {
+    const { service, prisma } = makeService();
+    prisma.product.findFirst.mockResolvedValue({ id: 'a', slug: 'pack-en', relatedTo: [{ relatedId: 'b' }] });
+
+    const product = await service.findBySlug('pack-pt');
+
+    expect(prisma.product.findFirst.mock.calls[0][0].where).toEqual({ OR: [{ slug: 'pack-pt' }, { slugPt: 'pack-pt' }] });
+    expect(product.relatedIds).toEqual(['b']);
+  });
+
+  it('rejeita um slug PT já usado por outro produto', async () => {
+    const { service, prisma } = makeService();
+    prisma.product.findFirst.mockResolvedValue({ name: 'Bola' });
+
+    await expect(service.update('a', { slugPt: 'bola' })).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.product.update).not.toHaveBeenCalled();
+  });
+
+  it('rejeita slug PT igual ao slug principal', async () => {
+    const { service } = makeService();
+
+    await expect(service.update('a', { slug: 'pack', slugPt: 'pack' })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('grava slug PT vazio como null', async () => {
+    const { service, prisma } = makeService();
+
+    await service.update('a', { slugPt: '  ' });
+
+    expect(prisma.product.update.mock.calls[0][0].data.slugPt).toBeNull();
+  });
+
+  it('grava os relacionados pela ordem escolhida, sem o próprio produto', async () => {
+    const { service, prisma } = makeService();
+    prisma.product.count.mockResolvedValue(2);
+
+    await service.update('a', { relatedIds: ['c', 'a', 'b'] });
+
+    expect(prisma.productRelation.deleteMany).toHaveBeenCalledWith({ where: { productId: 'a' } });
+    expect(prisma.productRelation.createMany).toHaveBeenCalledWith({
+      data: [
+        { productId: 'a', relatedId: 'c', position: 0 },
+        { productId: 'a', relatedId: 'b', position: 1 },
+      ],
+    });
+  });
+
+  it('rejeita relacionados inexistentes', async () => {
+    const { service, prisma } = makeService();
+    prisma.product.count.mockResolvedValue(1);
+
+    await expect(service.update('a', { relatedIds: ['x', 'y'] })).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.product.update).not.toHaveBeenCalled();
+    expect(prisma.productRelation.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('não mexe nos relacionados quando o campo não vem no pedido', async () => {
+    const { service, prisma } = makeService();
+
+    await service.update('a', { name: 'Novo nome' });
+
+    expect(prisma.productRelation.deleteMany).not.toHaveBeenCalled();
   });
 });

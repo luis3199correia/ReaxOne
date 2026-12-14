@@ -8,12 +8,14 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import FeaturedOrderCard, { type FeaturedItem } from '@/components/admin/FeaturedOrderCard';
+import RelatedProductsPicker from '@/components/admin/RelatedProductsPicker';
 
 interface Product {
   id: string;
   name: string;
   nameEn?: string;
   slug: string;
+  slugPt?: string | null;
   sku?: string | null;
   description: string;
   descriptionEn?: string;
@@ -27,6 +29,8 @@ interface Product {
   active: boolean;
   featured: boolean;
   featuredOrder: number;
+  pinnedInShop?: boolean;
+  relatedIds?: string[];
   downloadUrl?: string | null;
   downloadUrlEn?: string | null;
   ebookFile?: string | null;
@@ -48,6 +52,7 @@ const EMPTY_FORM = {
   name: '',
   nameEn: '',
   slug: '',
+  slugPt: '',
   sku: '',
   description: '',
   descriptionEn: '',
@@ -60,6 +65,8 @@ const EMPTY_FORM = {
   images: [] as string[],
   active: true,
   featured: false,
+  pinnedInShop: false,
+  relatedIds: [] as string[],
   downloadUrl: '',
   downloadUrlEn: '',
   ebookFile: '',
@@ -276,6 +283,7 @@ export default function AdminProductsPage() {
       name: p.name,
       nameEn: p.nameEn ?? '',
       slug: p.slug,
+      slugPt: p.slugPt ?? '',
       sku: p.sku ?? '',
       description: p.description ?? '',
       descriptionEn: p.descriptionEn ?? '',
@@ -288,6 +296,8 @@ export default function AdminProductsPage() {
       images: p.images ?? [],
       active: p.active,
       featured: p.featured ?? false,
+      pinnedInShop: p.pinnedInShop ?? false,
+      relatedIds: p.relatedIds ?? [],
       downloadUrl: p.downloadUrl ?? '',
       downloadUrlEn: p.downloadUrlEn ?? '',
       ebookFile: p.ebookFile ?? '',
@@ -351,6 +361,8 @@ export default function AdminProductsPage() {
       name: form.name,
       nameEn: form.nameEn || undefined,
       slug: form.slug,
+      // vazio → null: o URL em PT volta a usar o slug principal
+      slugPt: form.slugPt.trim() || null,
       // vazio na edição mantém o SKU atual; na criação é gerado automaticamente
       ...(form.sku.trim() ? { sku: form.sku.trim() } : {}),
       description: form.description,
@@ -363,6 +375,8 @@ export default function AdminProductsPage() {
       images: form.images,
       active: form.active,
       featured: form.featured,
+      pinnedInShop: form.pinnedInShop,
+      relatedIds: form.relatedIds,
       // vazio → null, para se poder apagar o link
       downloadUrl: form.downloadUrl.trim() || null,
       downloadUrlEn: form.downloadUrlEn.trim() || null,
@@ -780,6 +794,18 @@ export default function AdminProductsPage() {
                     className="input text-sm font-mono"
                     placeholder="bola-reacao-verde"
                   />
+                  <p className="text-xs text-gray-400 mt-1">URL em inglês (e em PT, se o slug PT ficar vazio). É também o ID do produto no Google e na Meta.</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Slug PT (URL em português)</label>
+                  <input
+                    type="text"
+                    value={form.slugPt}
+                    onChange={(e) => handleField('slugPt', e.target.value)}
+                    className="input text-sm font-mono"
+                    placeholder="pack-padel-sem-lesoes"
+                  />
+                  <p className="text-xs text-gray-400 mt-1">Opcional. Os links antigos com o slug principal redirecionam para este.</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">SKU (Batch)</label>
@@ -1000,6 +1026,24 @@ export default function AdminProductsPage() {
                       Destaque na página inicial
                     </span>
                   </label>
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.pinnedInShop}
+                      onChange={(e) => handleField('pinnedInShop', e.target.checked)}
+                      className="w-4 h-4 rounded accent-brand-primary"
+                    />
+                    <span className="text-sm font-medium text-gray-700">Mostrar primeiro na loja (ex.: o Pack na categoria Ebooks)</span>
+                  </label>
+                </div>
+
+                <div className="col-span-2">
+                  <RelatedProductsPicker
+                    options={products.map((x) => ({ id: x.id, name: x.name, active: x.active }))}
+                    currentId={editing?.id ?? null}
+                    value={form.relatedIds}
+                    onChange={(ids) => handleField('relatedIds', ids)}
+                  />
                 </div>
               </div>
             </div>

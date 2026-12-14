@@ -6,6 +6,7 @@ import { Mail, Phone, MapPin, Check, Loader2, MessageCircle, Instagram } from 'l
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { whatsappUrl, formatWhatsappDisplay } from '@/lib/settings';
+import { pixelContact } from '@/lib/metaPixel';
 import { useSettings } from '@/components/providers/SettingsProvider';
 
 interface ContactForm {
@@ -122,6 +123,7 @@ export default function ContactPage() {
                 href={whatsappUrl(settings.whatsappNumber, 'Ol%C3%A1%2C%20gostaria%20de%20saber%20mais%20sobre%20os%20produtos%20ReaxOne.')}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => pixelContact('contact_page')}
                 className="flex items-center gap-3 bg-[#25D366] text-white px-5 py-4 rounded-xl font-semibold hover:bg-[#1ebe5c] transition-colors"
               >
                 <MessageCircle className="w-5 h-5 flex-shrink-0" />

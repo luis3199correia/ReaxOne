@@ -2,6 +2,7 @@ import { serverApiUrl } from './serverApi';
 import type { Locale } from '@/i18n/config';
 import { localizePath } from '@/i18n/routing';
 import { BASE_URL, absoluteUrl } from '@/lib/seo';
+import { productPath } from '@/lib/productSlug';
 
 // Feed de produtos para o Google Merchant Center (RSS 2.0 + namespace g:)
 // https://support.google.com/merchants/answer/7052112
@@ -25,6 +26,7 @@ interface FeedProduct {
   name: string;
   nameEn?: string | null;
   slug: string;
+  slugPt?: string | null;
   description?: string | null;
   descriptionEn?: string | null;
   color?: string | null;
@@ -84,7 +86,7 @@ function renderItem(p: FeedProduct, locale: Locale): string {
     tag('id', p.slug) +
     tag('title', title) +
     tag('description', description) +
-    tag('link', `${BASE_URL}${localizePath(locale, `/loja/${p.slug}`)}`) +
+    tag('link', `${BASE_URL}${productPath(p, locale)}`) +
     tag('image_link', mainImage ? absoluteUrl(mainImage) : undefined) +
     extraImages.slice(0, MAX_ADDITIONAL_IMAGES).map((img) => tag('additional_image_link', absoluteUrl(img))).join('') +
     tag('price', `${p.price.toFixed(2)} EUR`) +

@@ -2,6 +2,7 @@ import { serverApiUrl } from '@/lib/serverApi';
 import { MetadataRoute } from 'next';
 import { locales } from '@/i18n/config';
 import { BASE_URL, hreflangLanguages } from '@/lib/seo';
+import { productHreflang, productPath } from '@/lib/productSlug';
 import { localizePath } from '@/i18n/routing';
 
 // Rotas públicas indexáveis
@@ -35,14 +36,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const apiUrl = serverApiUrl();
     const res = await fetch(`${apiUrl}/products`, { next: { revalidate: 3600 } });
     if (res.ok) {
-      const products: { slug: string; updatedAt: string }[] = await res.json();
+      const products: { slug: string; slugPt?: string | null; updatedAt: string }[] = await res.json();
       productEntries = locales.flatMap((locale) =>
         products.map((p) => ({
-          url: `${BASE_URL}${localizePath(locale, `/loja/${p.slug}`)}`,
+          url: `${BASE_URL}${productPath(p, locale)}`,
           lastModified: new Date(p.updatedAt),
           changeFrequency: 'weekly' as const,
           priority: 0.8,
-          alternates: { languages: hreflangLanguages(`/loja/${p.slug}`) },
+          alternates: { languages: productHreflang(p) },
         })),
       );
     }

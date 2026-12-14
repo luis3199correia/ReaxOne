@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { api } from '@/lib/api';
+import { pixelAddToCart } from '@/lib/metaPixel';
 import {
   CartItem, CatalogProduct, cartTotal, isFreeEbook, linesFromStorage, pendingItem, refreshFromCatalog, toLine,
 } from './cart.rules';
@@ -38,6 +39,8 @@ export const useCartStore = create<CartStore>()(
 
       addItem: (item) => set((state) => {
         if (isFreeEbook(item)) return state;
+        // Todos os "adicionar ao carrinho" passam por aqui (página do produto e cartões)
+        pixelAddToCart({ slug: item.slug ?? item.id, name: item.name, price: item.price }, item.quantity);
         const exists = state.items.some((i) => sameLine(i, item.id, item.size));
         const items = exists
           ? state.items.map((i) => (sameLine(i, item.id, item.size) ? { ...i, quantity: i.quantity + item.quantity } : i))

@@ -17,6 +17,7 @@ function toProduct(p: any): Product {
     name: p.name,
     nameEn: p.nameEn ?? undefined,
     slug: p.slug,
+    slugPt: p.slugPt ?? null,
     price: p.price,
     images: p.images ?? [],
     category: p.category?.name ?? undefined,
@@ -24,6 +25,7 @@ function toProduct(p: any): Product {
     categorySlug: p.category?.slug ?? undefined,
     stock: p.stock,
     isEbook: p.category?.slug === 'ebooks' || !!p.isEbook,
+    pinnedInShop: !!p.pinnedInShop,
   };
 }
 
@@ -94,6 +96,8 @@ export default function ShopPage() {
       const catObj = categories.find((c) => c.slug === activeCategory);
       if (catObj) list = list.filter((p) => p.category === catObj.name);
     }
+    // Ordenação por omissão: os fixados no backoffice primeiro (ex.: o Pack nos Ebooks)
+    if (sort === 'newest') list = [...list].sort((a, b) => Number(!!b.pinnedInShop) - Number(!!a.pinnedInShop));
     if (sort === 'price_asc') list = [...list].sort((a, b) => a.price - b.price);
     if (sort === 'price_desc') list = [...list].sort((a, b) => b.price - a.price);
     return list;

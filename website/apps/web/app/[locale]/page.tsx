@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { fetchPublicSettings } from '@/lib/settings';
 import { localeAlternates } from '@/lib/seo';
+import { productSlugFor } from '@/lib/productSlug';
 import GoogleReviews from '@/components/home/GoogleReviews';
 
 export async function generateMetadata({
@@ -38,7 +39,7 @@ export default async function HomePage() {
   const settings = await fetchPublicSettings();
 
   // Buscar produtos marcados como destaque no backoffice
-  type ApiProduct = { id: string; slug: string; name: string; nameEn?: string; price: number; images: string[] };
+  type ApiProduct = { id: string; slug: string; slugPt?: string | null; name: string; nameEn?: string; price: number; images: string[] };
   let featuredProducts: { id: string; name: string; price: number; image: string; tag: string | null }[] = [];
   try {
     const apiUrl = serverApiUrl();
@@ -46,7 +47,7 @@ export default async function HomePage() {
     if (res.ok) {
       const list: ApiProduct[] = await res.json();
       featuredProducts = list.map((p) => ({
-        id: p.slug,  // slug usado como link /loja/[slug]
+        id: productSlugFor(p, locale),  // slug do idioma, usado como link /loja/[slug]
         name: locale === 'en' && p.nameEn ? p.nameEn : p.name,
         price: p.price,
         image: p.images?.[0] || '/images/produtos/placeholder.jpg',
