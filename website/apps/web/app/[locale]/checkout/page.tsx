@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useRouter } from '@/i18n/navigation';
 import { Loader2, Truck, Check, AlertTriangle, Phone, BookOpen, MapPin, Tag, X } from 'lucide-react';
@@ -205,6 +205,11 @@ export default function CheckoutPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  // A mensagem fica no topo e o botão no fundo: mostrá-la sempre que aparece
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
   // Ebooks pagos: aceitação expressa da entrega imediata (perde-se o direito de livre resolução)
   const [digitalWaiver, setDigitalWaiver] = useState(false);
 
@@ -484,8 +489,10 @@ export default function CheckoutPage() {
   }
 
   // Morada de faturação: nos dados pessoais com envio; só ebooks ou levantamento, só na
-  // secção da fatura com NIF (nunca aparece nos dois sítios ao mesmo tempo)
-  const addressFields = (
+  // secção da fatura com NIF (nunca aparece nos dois sítios ao mesmo tempo).
+  // Tem de ser função: register() só pode correr quando os campos são mostrados, senão
+  // os campos escondidos ficam registados como obrigatórios e bloqueiam a encomenda.
+  const renderAddressFields = () => (
     <>
       <div className="col-span-2">
         <label className="block text-sm font-medium mb-1">{t('address')} *</label>
@@ -515,7 +522,7 @@ export default function CheckoutPage() {
       <h1 className="text-3xl font-bold text-brand-dark mb-8">{t('title')}</h1>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 mb-6 text-sm">
+        <div ref={errorRef} role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 mb-6 text-sm">
           {error}
         </div>
       )}
@@ -548,7 +555,7 @@ export default function CheckoutPage() {
                   <input type="tel" {...register('phone', { required: true })} className={`input ${errors.phone ? 'border-red-400' : ''}`} placeholder="+351 9XX XXX XXX" />
                 </div>
                 )}
-                {!addressOnlyForInvoice && addressFields}
+                {!addressOnlyForInvoice && renderAddressFields()}
                 {/* País: com envio, só as zonas de envio; só ebooks, qualquer país (define o IVA da fatura) */}
                 <div className="col-span-2">
                   <label className="block text-sm font-medium mb-1">{t('country')} *</label>
@@ -839,7 +846,7 @@ export default function CheckoutPage() {
                   {/* Só ebooks ou levantamento: a morada só é pedida aqui, porque tem de constar da fatura com NIF */}
                   {addressOnlyForInvoice && (<>
                     <p className="col-span-2 text-xs text-gray-500">{t('invoice_address_hint')}</p>
-                    {addressFields}
+                    {renderAddressFields()}
                   </>)}
                 </div>
               )}
