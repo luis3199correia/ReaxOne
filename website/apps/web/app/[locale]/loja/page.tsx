@@ -26,6 +26,7 @@ function toProduct(p: any): Product {
     stock: p.stock,
     isEbook: p.category?.slug === 'ebooks' || !!p.isEbook,
     pinnedInShop: !!p.pinnedInShop,
+    packSize: p.packSize ?? null,
   };
 }
 

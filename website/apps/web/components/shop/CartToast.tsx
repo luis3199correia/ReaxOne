@@ -6,6 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { ShoppingCart, X, Check } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
+import PackColorsNote from '@/components/shop/PackColorsNote';
 
 export default function CartToast() {
   const locale = useLocale();
@@ -67,6 +68,7 @@ export default function CartToast() {
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-brand-dark text-sm leading-snug truncate">{lastAdded.name}</p>
           {lastAdded.size && <p className="text-xs text-gray-400 mt-0.5">{t('size_label')}: {lastAdded.size}</p>}
+          <PackColorsNote packSize={lastAdded.packSize} packColors={lastAdded.packColors} packComponents={lastAdded.packComponents} className="mt-0.5" />
           <p className="text-brand-primary font-bold text-sm mt-1">€{lastAdded.price.toFixed(2)}</p>
         </div>
       </div>

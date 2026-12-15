@@ -5,6 +5,8 @@ import { Link } from '@/i18n/navigation';
 import Image from 'next/image';
 import { useCartStore } from '@/store/cart';
 import GiftPromotionHint from '@/components/shop/GiftPromotionHint';
+import PackColorsNote from '@/components/shop/PackColorsNote';
+import { lineKey } from '@/store/cart.rules';
 
 export default function CartPage() {
   const t = useTranslations('cart');
@@ -38,7 +40,7 @@ export default function CartPage() {
         {/* Cart items */}
         <div className="lg:col-span-2 space-y-4">
           {items.map((item) => (
-            <div key={`${item.id}-${item.size}`} className="card p-4 flex flex-col sm:flex-row gap-4">
+            <div key={lineKey(item)} className="card p-4 flex flex-col sm:flex-row gap-4">
               <div className="relative w-24 h-24 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden">
                 <Image
                   src={item.image ?? '/images/placeholder.png'}
@@ -55,27 +57,28 @@ export default function CartPage() {
                     {t('size')}: {item.size}
                   </p>
                 )}
+                <PackColorsNote packSize={item.packSize} packColors={item.packColors} packComponents={item.packComponents} className="mt-0.5" />
                 <p className="text-brand-primary font-bold mt-1">
                   €{(item.price * item.quantity).toFixed(2)}
                 </p>
               </div>
               <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-2">
                 <button
-                  onClick={() => removeItem(item.id, item.size)}
+                  onClick={() => removeItem(item.id, item.size, item.packColors)}
                   className="text-gray-400 hover:text-red-500 text-sm whitespace-nowrap shrink-0"
                 >
                   {t('remove')}
                 </button>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => updateQuantity(item.id, item.size, item.quantity - 1)}
+                    onClick={() => updateQuantity(item.id, item.size, item.quantity - 1, item.packColors)}
                     className="border rounded w-8 h-8 flex items-center justify-center shrink-0"
                   >
                     -
                   </button>
                   <span>{item.quantity}</span>
                   <button
-                    onClick={() => updateQuantity(item.id, item.size, item.quantity + 1)}
+                    onClick={() => updateQuantity(item.id, item.size, item.quantity + 1, item.packColors)}
                     className="border rounded w-8 h-8 flex items-center justify-center shrink-0"
                   >
                     +

@@ -15,6 +15,7 @@ export const routing = defineRouting({
     '/loja/[slug]': { pt: '/loja/[slug]', en: '/shop/[slug]' },
     '/sobre': { pt: '/sobre', en: '/about' },
     '/contacto': { pt: '/contacto', en: '/contact' },
+    '/pedir-orcamento': { pt: '/pedir-orcamento', en: '/request-a-quote' },
     '/envios': { pt: '/envios', en: '/shipping' },
     '/privacidade': { pt: '/privacidade', en: '/privacy' },
     '/termos': { pt: '/termos', en: '/terms' },
@@ -33,6 +34,7 @@ export const routing = defineRouting({
     '/admin/clientes': { pt: '/admin/clientes', en: '/admin/customers' },
     '/admin/descontos': { pt: '/admin/descontos', en: '/admin/discounts' },
     '/admin/promocoes': { pt: '/admin/promocoes', en: '/admin/promotions' },
+    '/admin/orcamentos': { pt: '/admin/orcamentos', en: '/admin/quotes' },
     '/admin/configuracoes': { pt: '/admin/configuracoes', en: '/admin/settings' },
   },
 });

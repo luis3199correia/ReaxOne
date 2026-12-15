@@ -19,7 +19,7 @@ import {
   LogOut,
   Store,
   Home,
-  TicketPercent, Gift,
+  TicketPercent, Gift, FileText,
 } from 'lucide-react';
 
 export default function AdminSidebar() {
@@ -40,6 +40,7 @@ export default function AdminSidebar() {
     { href: '/admin/produtos',      label: t('products'),  icon: Package },
     { href: '/admin/categorias',    label: 'Categorias',   icon: Tag },
     { href: '/admin/encomendas',    label: t('orders'),    icon: ShoppingBag },
+    { href: '/admin/orcamentos',    label: 'Orçamentos',   icon: FileText },
     { href: '/admin/clientes',      label: t('customers'), icon: Users },
     { href: '/admin/descontos',     label: 'Descontos',    icon: TicketPercent },
     { href: '/admin/promocoes',     label: 'Promoções',    icon: Gift },

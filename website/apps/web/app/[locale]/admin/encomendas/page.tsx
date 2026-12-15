@@ -64,6 +64,8 @@ type OrderItem = {
   price: number;
   size?: string;
   isGift?: boolean;
+  /** Pack para grupos: cores de UM pack. */
+  packContents?: { productId: string; name: string; quantity: number }[] | null;
 };
 
 type Order = InvoiceFields & EbookFields & ShipmentFields & {
@@ -389,6 +391,11 @@ export default function AdminEncomendas() {
                                       <span className="text-gray-700">
                                         {item.quantity}× {item.name}
                                         {item.size && <span className="text-gray-400 ml-1">({item.size})</span>}
+                                        {item.packContents && item.packContents.length > 0 && (
+                                          <span className="block text-xs text-gray-500">
+                                            Cada pack: {item.packContents.map((c) => `${c.quantity}× ${c.name}`).join(', ')}
+                                          </span>
+                                        )}
                                       </span>
                                       {item.isGift
                                         ? <span className="font-medium text-green-700">🎁 Oferta</span>

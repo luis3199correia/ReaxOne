@@ -1,14 +1,21 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import Image from 'next/image';
+import NextLink from 'next/link';
 import { Instagram, Star } from 'lucide-react';
 import { OPEN_CONSENT_EVENT } from '@/lib/analytics';
 import { GOOGLE_REVIEW_URL } from '@/lib/googleBusiness';
+import { localizePath } from '@/i18n/routing';
+import type { Locale } from '@/i18n/config';
+
+// Métodos aceites (texto simples, sem logótipos). Manter alinhado com o checkout (lib/payments.ts).
+const PAYMENT_METHOD_KEYS = ['pay_mbway', 'pay_multibanco', 'pay_card', 'pay_transfer'] as const;
 
 
 export default function Footer() {
   const locale = useLocale();
   const t = useTranslations('footer');
+  const quoteHref = localizePath(locale as Locale, '/pedir-orcamento');
 
   return (
     <footer className="bg-brand-dark text-gray-400">
@@ -51,6 +58,7 @@ export default function Footer() {
               <li><Link href="/loja" className="hover:text-brand-green transition-colors">{t('all_products')}</Link></li>
               <li><Link href={{ pathname: '/loja', query: { categoria: 'material-desportivo' } }} className="hover:text-brand-green transition-colors">{t('equipment')}</Link></li>
               <li><Link href={{ pathname: '/loja', query: { categoria: 'ebooks' } }} className="hover:text-brand-green transition-colors">{t('ebooks')}</Link></li>
+              <li><NextLink href={quoteHref} className="hover:text-brand-green transition-colors">{t('request_quote')}</NextLink></li>
             </ul>
           </div>
 
@@ -79,6 +87,18 @@ export default function Footer() {
               </li>
             </ul>
           </div>
+        </div>
+
+        <div className="border-t border-white/10 pt-6 mb-6 flex flex-col md:flex-row md:items-center gap-3 md:gap-6 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-white font-semibold uppercase tracking-wider text-xs mr-1">{t('payments_heading')}</span>
+            {PAYMENT_METHOD_KEYS.map((key) => (
+              <span key={key} className="rounded border border-white/15 px-2 py-0.5 text-xs text-gray-300">
+                {t(key)}
+              </span>
+            ))}
+          </div>
+          <span className="text-xs text-gray-300">{t('invoice_nif')}</span>
         </div>
 
         <div className="border-t border-white/10 pt-6 mb-6 space-y-1 text-xs leading-relaxed text-gray-500">

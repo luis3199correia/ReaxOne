@@ -7,6 +7,11 @@ import { fetchPublicSettings } from '@/lib/settings';
 import { localeAlternates } from '@/lib/seo';
 import { productSlugFor } from '@/lib/productSlug';
 import GoogleReviews from '@/components/home/GoogleReviews';
+import Hero from '@/components/home/Hero';
+import TrustStrip from '@/components/home/TrustStrip';
+import GroupPacks from '@/components/home/GroupPacks';
+import { localizePath } from '@/i18n/routing';
+import type { Locale } from '@/i18n/config';
 
 export async function generateMetadata({
   params,
@@ -19,14 +24,14 @@ export async function generateMetadata({
   return {
     title,
     description: isPt
-      ? 'Bolas de reação, packs de treino e meias para atletas de todos os níveis. Treina mais rápido, reage melhor. Envio para Portugal e Europa.'
-      : 'Reaction balls, training packs and socks for athletes of all levels. Train faster, react better. Shipping to Portugal and Europe.',
+      ? 'Bolas de reação para aulas de Educação Física e treinos de clube. Pack Turma e Pack Equipa com guia, preço por quantidade e fatura com NIF. Envio para Portugal e Europa.'
+      : 'Reaction balls for PE lessons and club training. Class Pack and Team Pack with a coaching guide, volume pricing and VAT invoices. Shipping to Portugal and Europe.',
     alternates: localeAlternates(locale),
     openGraph: {
       title,
       description: isPt
-        ? 'Equipamento de treino de reação para atletas de todos os níveis.'
-        : 'Reaction training equipment for athletes of all levels.',
+        ? 'Treino de reação para turmas e equipas.'
+        : 'Reaction training for classes and teams.',
       images: [{ url: '/images/og/reaxone-og.jpg', width: 1200, height: 630, alt: 'ReaxOne' }],
     },
   };
@@ -37,6 +42,8 @@ export default async function HomePage() {
   const tp = await getTranslations('products');
   const locale = await getLocale();
   const settings = await fetchPublicSettings();
+  // Rota interna da página de orçamento (EN: /request-a-quote quando estiver no routing)
+  const quoteHref = localizePath(locale as Locale, '/pedir-orcamento');
 
   // Buscar produtos marcados como destaque no backoffice
   type ApiProduct = { id: string; slug: string; slugPt?: string | null; name: string; nameEn?: string; price: number; images: string[] };
@@ -82,69 +89,9 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* ── HERO ── */}
-      <section className="relative h-[90vh] min-h-[600px] flex items-center overflow-hidden">
-        <Image
-          src="/images/hero/joao-bola-verde-closeup-mao.jpg"
-          alt={locale === 'en' ? 'ReaxOne — Reaction training' : 'ReaxOne — Treino de reação'}
-          fill
-          priority
-          className="object-cover object-top"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent" />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
-          <div className="max-w-2xl">
-            {/* Slogan SVG */}
-            {/* Mesmo tamanho e posição do slogan anterior (cujo SVG tinha margens à volta do desenho) */}
-            <div className="mb-6 w-[480px] max-w-full flex justify-center pt-2 pb-4">
-              <Image
-                src="/images/identidade/precision-starts-before-the-match.webp"
-                alt="Precision starts before the match"
-                width={2400}
-                height={2415}
-                sizes="(max-width: 640px) 70vw, 330px"
-                className="w-[69%] h-auto"
-              />
-            </div>
-            <h1 className="text-5xl md:text-7xl font-black text-white leading-none mb-6">
-              {t('hero_title')}
-            </h1>
-            <p className="text-lg text-gray-300 mb-10 leading-relaxed max-w-lg">
-              {t('hero_subtitle')}
-            </p>
-            <div className="flex gap-4 flex-wrap">
-              <Link href="/loja" className="btn-primary text-lg px-8 py-4">
-                {t('shop_now')}
-              </Link>
-              <Link href="/sobre" className="btn-secondary text-lg px-8 py-4 border-white text-white hover:bg-white hover:text-brand-dark">
-                {t('about_us')}
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Tubarão decorativo */}
-        <div className="absolute bottom-0 right-0 w-64 md:w-96 opacity-10 pointer-events-none select-none">
-          <Image
-            src="/images/identidade/tubarao-branco.svg"
-            alt=""
-            width={600}
-            height={450}
-            className="object-contain"
-          />
-        </div>
-      </section>
-
-      {/* ── STRIP DE CONFIANÇA ── */}
-      <section className="bg-brand-green text-brand-dark py-4">
-        <div className="max-w-7xl mx-auto px-6 flex flex-wrap justify-center gap-8 text-sm font-bold uppercase tracking-wider">
-          <span>⚡ {t('trust_shipping')}</span>
-          <span>🦈 {t('trust_tech')}</span>
-          <span>🇵🇹 {t('trust_athletes')}</span>
-          <span>🎯 {t('trust_motto')}</span>
-        </div>
-      </section>
+      <Hero locale={locale} quoteHref={quoteHref} />
+      <TrustStrip />
+      <GroupPacks locale={locale} quoteHref={quoteHref} />
 
       {/* ── FEATURED PRODUCTS ── */}
       <section className="py-20 px-6 max-w-7xl mx-auto">
@@ -212,9 +159,12 @@ export default async function HomePage() {
             height={120}
             className="object-contain mx-auto mb-8"
           />
-          <p className="text-gray-400 text-lg max-w-xl mx-auto leading-relaxed">
+          <p className="text-gray-400 text-lg max-w-xl mx-auto leading-relaxed mb-8">
             {t('attack_desc')}
           </p>
+          <Link href="/loja" className="btn-primary inline-block text-lg px-8 py-4">
+            {t('attack_cta')}
+          </Link>
         </div>
       </section>
 

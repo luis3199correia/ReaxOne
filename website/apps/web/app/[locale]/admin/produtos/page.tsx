@@ -35,7 +35,17 @@ interface Product {
   downloadUrlEn?: string | null;
   ebookFile?: string | null;
   ebookFileEn?: string | null;
+  /** Pack para grupos: nº de bolas (null = não é pack), cores (ids, por ordem) e guia em PDF. */
+  packSize?: number | null;
+  packComponentIds?: string[];
+  guideFile?: string | null;
+  guideFileEn?: string | null;
 }
+
+/** Iguais aos limites da API (products/product.dto.ts). */
+const MIN_PACK_SIZE = 2;
+const MAX_PACK_SIZE = 500;
+const MAX_PACK_COMPONENTS = 12;
 
 interface Category {
   id: string;
@@ -71,7 +81,98 @@ const EMPTY_FORM = {
   downloadUrlEn: '',
   ebookFile: '',
   ebookFileEn: '',
+  packSize: '',
+  packComponentIds: [] as string[],
+  guideFile: '',
+  guideFileEn: '',
 };
+
+/** Campo vazio = não é pack; senão um inteiro dentro dos limites (NaN = inválido). */
+function parsePackSize(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const size = Number(trimmed);
+  return Number.isInteger(size) && size >= MIN_PACK_SIZE && size <= MAX_PACK_SIZE ? size : NaN;
+}
+
+/* ─── Pack para grupos ─────────────────────────────────────────────────── */
+
+type ProductForm = typeof EMPTY_FORM;
+
+function PackSection({
+  form,
+  onField,
+  options,
+}: {
+  form: ProductForm;
+  onField: (key: keyof ProductForm, value: string | boolean | string[]) => void;
+  options: { id: string; name: string; active: boolean }[];
+}) {
+  const isPack = form.packSize.trim() !== '';
+  return (
+    <div className="col-span-2 border border-gray-200 rounded-xl p-4 space-y-3">
+      <div>
+        <h3 className="text-sm font-semibold text-gray-800">Pack para grupos</h3>
+        <p className="text-xs text-gray-400">
+          Ex.: Pack Turma (12 bolas). O cliente reparte as bolas pelas cores escolhidas aqui; sem escolha vão sortidas.
+          O stock do pack vem do stock das cores. Deixa o nº de bolas vazio se este produto não for um pack.
+        </p>
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Nº de bolas por pack</label>
+        <input
+          type="number"
+          min={MIN_PACK_SIZE}
+          max={MAX_PACK_SIZE}
+          step={1}
+          value={form.packSize}
+          onChange={(e) => onField('packSize', e.target.value)}
+          className="input text-sm w-32"
+          placeholder="ex.: 12"
+        />
+      </div>
+      {isPack && (
+        <>
+          <RelatedProductsPicker
+            options={options}
+            currentId={null}
+            value={form.packComponentIds}
+            onChange={(ids) => onField('packComponentIds', ids)}
+            label="Cores do pack"
+            hint="Produtos físicos (uma bola por cor), pela ordem em que aparecem na página do produto. As cores inativas não aparecem."
+            addLabel="+ Adicionar cor…"
+            max={MAX_PACK_COMPONENTS}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Guia em PDF no R2 <span className="text-gray-400 font-normal">(Português)</span></label>
+              <input
+                type="text"
+                value={form.guideFile}
+                onChange={(e) => onField('guideFile', e.target.value)}
+                className="input text-sm font-mono"
+                placeholder="ebooks/guia-professor-pt.pdf"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Guia em PDF no R2 <span className="text-gray-400 font-normal">(English)</span></label>
+              <input
+                type="text"
+                value={form.guideFileEn}
+                onChange={(e) => onField('guideFileEn', e.target.value)}
+                className="input text-sm font-mono"
+                placeholder="ebooks/teacher-guide-en.pdf"
+              />
+            </div>
+          </div>
+          <p className="text-xs text-gray-400">
+            Guia do professor/treinador: nome do ficheiro no bucket R2 privado. Depois do pagamento, o cliente recebe-o por email em anexo, como os ebooks.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
 
 /* ─── Image Picker Overlay ─────────────────────────────────────────────── */
 
@@ -302,6 +403,10 @@ export default function AdminProductsPage() {
       downloadUrlEn: p.downloadUrlEn ?? '',
       ebookFile: p.ebookFile ?? '',
       ebookFileEn: p.ebookFileEn ?? '',
+      packSize: p.packSize ? String(p.packSize) : '',
+      packComponentIds: p.packComponentIds ?? [],
+      guideFile: p.guideFile ?? '',
+      guideFileEn: p.guideFileEn ?? '',
     });
     setSaveError('');
     setLangTab('pt');
@@ -356,6 +461,11 @@ export default function AdminProductsPage() {
     const price = parseFloat(form.price);
     const stock = parseInt(form.stock, 10);
     if (!form.name || isNaN(price) || isNaN(stock)) return;
+    const packSize = parsePackSize(form.packSize);
+    if (Number.isNaN(packSize)) {
+      setSaveError(`O nº de bolas do pack tem de ser um número inteiro entre ${MIN_PACK_SIZE} e ${MAX_PACK_SIZE} (vazio = não é pack).`);
+      return;
+    }
 
     const payload = {
       name: form.name,
@@ -382,6 +492,11 @@ export default function AdminProductsPage() {
       downloadUrlEn: form.downloadUrlEn.trim() || null,
       ebookFile: form.ebookFile.trim() || null,
       ebookFileEn: form.ebookFileEn.trim() || null,
+      // Pack para grupos: vazio → null (deixa de ser pack e perde as cores)
+      packSize,
+      packComponentIds: packSize ? form.packComponentIds : [],
+      guideFile: form.guideFile.trim() || null,
+      guideFileEn: form.guideFileEn.trim() || null,
       ...(form.categoryId ? { categoryId: form.categoryId } : {}),
     };
 
@@ -1036,6 +1151,16 @@ export default function AdminProductsPage() {
                     <span className="text-sm font-medium text-gray-700">Mostrar primeiro na loja (ex.: o Pack na categoria Ebooks)</span>
                   </label>
                 </div>
+
+                {!isEbooksCategory && (
+                  <PackSection
+                    form={form}
+                    onField={handleField}
+                    options={products
+                      .filter((x) => x.id !== editing?.id && !x.packSize && x.category?.slug !== 'ebooks' && !x.ebookFile && !x.ebookFileEn)
+                      .map((x) => ({ id: x.id, name: x.color ? `${x.name} — ${x.color}` : x.name, active: x.active }))}
+                  />
+                )}
 
                 <div className="col-span-2">
                   <RelatedProductsPicker

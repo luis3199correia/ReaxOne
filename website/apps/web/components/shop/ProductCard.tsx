@@ -2,12 +2,14 @@
 
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
-import { Download, ShoppingCart } from 'lucide-react';
+import { Download, Palette, ShoppingCart } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCartStore } from '@/store/cart';
 import { isFreeEbook } from '@/store/cart.rules';
 import { useCategoryLabel } from '@/lib/category';
 import { productSlugFor } from '@/lib/productSlug';
+import { formatEuro } from '@/lib/settings';
+import { PackComponent, pricePerBall } from '@/lib/packs';
 
 export interface Product {
   id: string;
@@ -28,6 +30,9 @@ export interface Product {
   relatedIds?: string[];
   /** Fixado no topo da loja (ordenação por omissão). */
   pinnedInShop?: boolean;
+  /** Pack para grupos: nº de bolas (null/undefined = não é pack) e as cores à escolha. */
+  packSize?: number | null;
+  packComponents?: PackComponent[];
 }
 
 interface ProductCardProps {
@@ -38,16 +43,19 @@ export default function ProductCard({ product }: ProductCardProps) {
   const locale = useLocale();
   const categoryLabel = useCategoryLabel();
   const t = useTranslations('shop');
+  const tPacks = useTranslations('packs');
   const addItem = useCartStore((s) => s.addItem);
 
   const freeEbook = isFreeEbook(product);
   const isOutOfStock = !freeEbook && product.stock === 0;
   const imageSrc = product.images[0] ?? '/images/placeholder.png';
   const displayName = locale === 'en' && product.nameEn ? product.nameEn : product.name;
+  const packSize = product.packSize ?? 0;
 
   function handleAddToCart(e: React.MouseEvent) {
     e.preventDefault();
-    if (isOutOfStock || freeEbook) return;
+    // Packs: as cores escolhem-se na página do produto (o cartão inteiro é o link)
+    if (isOutOfStock || freeEbook || packSize) return;
     addItem({
       id: product.id,
       slug: product.slug,
@@ -78,6 +86,11 @@ export default function ProductCard({ product }: ProductCardProps) {
             {product.badge}
           </span>
         )}
+        {packSize > 0 && (
+          <span className="absolute top-3 right-3 bg-brand-dark text-white text-xs font-bold px-2 py-1 rounded-full">
+            {tPacks('balls_count', { count: packSize })}
+          </span>
+        )}
         {isOutOfStock && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
             <span className="bg-white text-brand-dark text-sm font-semibold px-4 py-2 rounded-full">
@@ -97,11 +110,22 @@ export default function ProductCard({ product }: ProductCardProps) {
         <h3 className="font-semibold text-brand-dark leading-snug mb-2 flex-1">
           {displayName}
         </h3>
+        {packSize > 0 && (
+          <span className="text-xs font-semibold text-brand-muted mb-1">
+            {tPacks('per_ball_short', { price: formatEuro(pricePerBall(product.price, packSize), locale) })}
+          </span>
+        )}
         <div className="flex items-center justify-between mt-auto">
           <span className="text-lg font-bold text-brand-dark">
             {freeEbook ? t('free') : `€${product.price.toFixed(2)}`}
           </span>
-          {freeEbook ? (
+          {packSize > 0 && !isOutOfStock ? (
+            // O cartão inteiro leva à página do produto, onde se escolhem as cores
+            <span className="flex items-center gap-1.5 bg-brand-primary text-white text-sm font-semibold px-3 py-2 rounded-lg group-hover:bg-red-700 transition-colors">
+              <Palette className="w-4 h-4" />
+              <span className="hidden sm:inline">{tPacks('choose_colours')}</span>
+            </span>
+          ) : freeEbook ? (
             // O cartão inteiro já leva à página do produto, onde está o link
             <span className="flex items-center gap-1.5 bg-brand-green text-brand-dark text-sm font-semibold px-3 py-2 rounded-lg">
               <Download className="w-4 h-4" />

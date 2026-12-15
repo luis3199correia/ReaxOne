@@ -21,6 +21,8 @@ import { whatsappUrl, formatWhatsappDisplay, getFreeShippingThresholds } from '@
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { PICKUP_METHOD_ID, PICKUP_PLACE } from '@/lib/pickup';
 import PickupInfo from '@/components/shop/PickupInfo';
+import PackColorsNote from '@/components/shop/PackColorsNote';
+import { lineKey } from '@/store/cart.rules';
 import GiftPicker from '@/components/checkout/GiftPicker';
 import CheckoutSuggestions from '@/components/checkout/CheckoutSuggestions';
 import {
@@ -442,6 +444,8 @@ export default function CheckoutPage() {
           price:     i.price,
           quantity:  i.quantity,
           size:      i.size,
+          // Packs: cores de UM pack (sem isto a loja reparte-as sortidas)
+          ...(i.packSize && i.packColors?.length ? { packColors: i.packColors } : {}),
         })),
       });
       const action: PaymentAction | null = res.data.paymentAction ?? null;
@@ -837,10 +841,13 @@ export default function CheckoutPage() {
             </div>
 
             {/* ── Fatura ── */}
-            <div className="card p-6">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input type="checkbox" checked={wantsInvoice} onChange={(e) => setWantsInvoice(e.target.checked)} className="w-5 h-5 accent-brand-primary" />
-                <span className="font-medium">{t('invoice_question')}</span>
+            <div className={`card p-6 border-2 ${wantsInvoice ? 'border-brand-primary' : 'border-brand-green'}`}>
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" checked={wantsInvoice} onChange={(e) => setWantsInvoice(e.target.checked)} className="w-5 h-5 mt-0.5 accent-brand-primary flex-shrink-0" />
+                <span>
+                  <span className="block font-semibold text-brand-dark">{t('invoice_question')}</span>
+                  <span className="block text-sm text-gray-500 mt-0.5">{t('invoice_hint')}</span>
+                </span>
               </label>
               {wantsInvoice && (
                 <div className="mt-4 grid grid-cols-2 gap-4">
@@ -883,8 +890,11 @@ export default function CheckoutPage() {
             <h2 className="text-lg font-semibold mb-4">{t('order_summary')}</h2>
             <div className="space-y-3 mb-4">
               {items.map((item) => (
-                <div key={`${item.id}-${item.size}`} className="flex justify-between text-sm">
-                  <span className="text-gray-700">{item.name} × {item.quantity}</span>
+                <div key={lineKey(item)} className="flex justify-between gap-3 text-sm">
+                  <div className="text-gray-700">
+                    {item.name} × {item.quantity}
+                    <PackColorsNote packSize={item.packSize} packColors={item.packColors} packComponents={item.packComponents} />
+                  </div>
                   <span className="font-medium">€{(item.price * item.quantity).toFixed(2)}</span>
                 </div>
               ))}

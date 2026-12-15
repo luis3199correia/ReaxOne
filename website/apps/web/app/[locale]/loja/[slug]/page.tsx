@@ -4,7 +4,7 @@ import { useState, useEffect, use } from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { useLocale, useTranslations, useMessages } from 'next-intl';
-import { ShoppingCart, ChevronLeft, Check, Shield, Truck, Loader2, Download, Mail, Star } from 'lucide-react';
+import { ShoppingCart, ChevronLeft, Check, Shield, Truck, Loader2, Download, Mail, Star, FileText, Landmark } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
 import { isFreeEbook } from '@/store/cart.rules';
 import ProductCard, { Product } from '@/components/shop/ProductCard';
@@ -16,6 +16,8 @@ import { ShopQuery, readShopQuery } from '@/lib/shopNavigation';
 import { pixelLead, pixelViewContent } from '@/lib/metaPixel';
 import { relatedProducts } from '@/lib/relatedProducts';
 import { GoogleRating, useGoogleRating } from '@/lib/googleRating';
+import { PackColor, assortedPackColors, packColorsForCart, packColorsTotal, pricePerBall } from '@/lib/packs';
+import PackColourPicker from '@/components/shop/PackColourPicker';
 
 interface Props {
   params: Promise<{ locale: string; slug: string }>;
@@ -58,6 +60,8 @@ function toProduct(p: any): FullProduct {
     downloadUrlEn: p.downloadUrlEn ?? undefined,
     relatedIds: p.relatedIds ?? [],
     pinnedInShop: !!p.pinnedInShop,
+    packSize: p.packSize ?? null,
+    packComponents: p.packComponents ?? [],
   };
 }
 
@@ -106,6 +110,7 @@ export default function ProductPage({ params: paramsPromise }: Props) {
   const settings = useSettings();
   const categoryLabel = useCategoryLabel();
   const t = useTranslations('shop');
+  const tPacks = useTranslations('packs');
   const messages = useMessages() as any;
   const addItem = useCartStore((s) => s.addItem);
 
@@ -117,6 +122,8 @@ export default function ProductPage({ params: paramsPromise }: Props) {
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  // Packs para grupos: cores de UM pack (começa sortido)
+  const [packColors, setPackColors] = useState<PackColor[]>([]);
   // Lido depois de montar (sessionStorage não existe no servidor)
   const [shopBackQuery, setShopBackQuery] = useState<ShopQuery | null>(null);
 
@@ -131,6 +138,7 @@ export default function ProductPage({ params: paramsPromise }: Props) {
       .then((p) => {
         setProduct(p);
         setActiveImg(0);
+        setPackColors(p.packSize ? assortedPackColors(p.packSize, p.packComponents ?? []) : []);
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
@@ -160,6 +168,9 @@ export default function ProductPage({ params: paramsPromise }: Props) {
 
   function handleAddToCart() {
     if (!product || product.stock === 0 || isFreeEbook(product)) return;
+    const packSize = product.packSize ?? 0;
+    const packComponents = product.packComponents ?? [];
+    if (packSize && packColorsTotal(packColors) !== packSize) return;
     addItem({
       id: product.id,
       slug: product.slug,
@@ -168,6 +179,7 @@ export default function ProductPage({ params: paramsPromise }: Props) {
       image: product.images[0],
       quantity: qty,
       isEbook: product.isEbook,
+      ...(packSize ? { packSize, packComponents, packColors: packColorsForCart(packSize, packComponents, packColors) } : {}),
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 2500);
@@ -196,6 +208,11 @@ export default function ProductPage({ params: paramsPromise }: Props) {
   const isOutOfStock = product.stock === 0;
   const freeEbook = isFreeEbook(product);
   const isEbook = !!product.isEbook;
+  const packSize = product.packSize ?? 0;
+  const packComponents = product.packComponents ?? [];
+  // Um pack só entra no carrinho com as bolas todas repartidas pelas cores
+  const packIncomplete = packSize > 0 && packColorsTotal(packColors) !== packSize;
+  const cannotAdd = isOutOfStock || packIncomplete;
 
   return (
     <div className="min-h-screen bg-white">
@@ -276,6 +293,7 @@ export default function ProductPage({ params: paramsPromise }: Props) {
               </p>
               {isEbook && <ProductGoogleRating locale={locale} />}
             </div>
+            {!isEbook && <ProductPriceNotes price={product.price} packSize={packSize} locale={locale} />}
             {/* pre-line: as mudanças de linha da descrição do backoffice aparecem na página */}
             <p className="text-gray-600 leading-relaxed mb-8 whitespace-pre-line">
               {getTranslatedDescription()}
@@ -294,11 +312,23 @@ export default function ProductPage({ params: paramsPromise }: Props) {
                 <>
                   <div className="w-2 h-2 rounded-full bg-brand-green" />
                   <span className="text-sm text-gray-600">
-                    {t('in_stock')} ({product.stock} {t('units')})
+                    {/* Num pack o stock é o nº de packs que se montam: mostrar só "Disponível" */}
+                    {packSize ? tPacks('available') : `${t('in_stock')} (${product.stock} ${t('units')})`}
                   </span>
                 </>
               )}
             </div>
+            )}
+
+            {packSize > 0 && (
+              <PackColourPicker
+                packSize={packSize}
+                components={packComponents}
+                value={packColors}
+                onChange={setPackColors}
+                onReset={() => setPackColors(assortedPackColors(packSize, packComponents))}
+                disabled={isOutOfStock}
+              />
             )}
 
             {/* Quantidade */}
@@ -326,11 +356,11 @@ export default function ProductPage({ params: paramsPromise }: Props) {
             {/* Botão */}
             <button
               onClick={handleAddToCart}
-              disabled={isOutOfStock}
+              disabled={cannotAdd}
               className={`flex items-center justify-center gap-3 w-full py-4 rounded-xl text-lg font-bold transition-all duration-200 mb-4 ${
                 added
                   ? 'bg-brand-green text-brand-dark'
-                  : isOutOfStock
+                  : cannotAdd
                   ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                   : 'bg-brand-primary text-white hover:bg-red-700'
               }`}
@@ -376,6 +406,31 @@ export default function ProductPage({ params: paramsPromise }: Props) {
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Debaixo do preço dos produtos físicos: preço por bola e guia (packs) e a
+ * transferência / fatura com NIF que as escolas e clubes procuram.
+ */
+function ProductPriceNotes({ price, packSize, locale }: { price: number; packSize: number; locale: string }) {
+  const t = useTranslations('packs');
+  return (
+    <div className="flex flex-col gap-1.5 -mt-3 mb-6 text-sm text-gray-600">
+      {packSize > 0 && (
+        <>
+          <p className="font-semibold text-brand-dark">
+            {t('per_ball', { price: formatEuro(pricePerBall(price, packSize), locale) })}
+          </p>
+          <p className="flex items-center gap-2">
+            <FileText className="w-4 h-4 text-brand-green flex-shrink-0" /> {t('guide_included')}
+          </p>
+        </>
+      )}
+      <p className="flex items-center gap-2">
+        <Landmark className="w-4 h-4 text-brand-green flex-shrink-0" /> {t('payment_invoice')}
+      </p>
     </div>
   );
 }

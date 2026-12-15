@@ -6,7 +6,7 @@ import LocaleSwitcher from './LocaleSwitcher';
 import Image from 'next/image';
 import {
   ShoppingCart, User, Menu, X, Instagram, LayoutDashboard,
-  Package, Tag, ShoppingBag, Users, Settings,
+  Package, Tag, ShoppingBag, Users, Settings, FileText,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useCartStore } from '@/store/cart';
@@ -15,6 +15,7 @@ type AuthUser = { id: string; email: string; role: string } | null;
 
 export default function Navbar() {
   const t = useTranslations('nav');
+  const tQuote = useTranslations('quote');
   const tAdmin = useTranslations('admin');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
@@ -27,6 +28,7 @@ export default function Navbar() {
     { href: '/admin/produtos',      label: tAdmin('products'),  icon: Package },
     { href: '/admin/categorias',    label: 'Categorias',        icon: Tag },
     { href: '/admin/encomendas',    label: tAdmin('orders'),    icon: ShoppingBag },
+    { href: '/admin/orcamentos',    label: 'Orçamentos',        icon: FileText },
     { href: '/admin/clientes',      label: tAdmin('customers'), icon: Users },
     { href: '/admin/configuracoes', label: tAdmin('settings'),  icon: Settings },
   ];
@@ -42,7 +44,7 @@ export default function Navbar() {
 
   return (
     <header className="bg-brand-dark text-white sticky top-0 z-50 shadow-lg">
-      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
 
         {/* Logo */}
         <Link href="/" className="flex items-center">
@@ -51,7 +53,7 @@ export default function Navbar() {
             alt="ReaxOne"
             width={130}
             height={24}
-            className="object-contain"
+            className="object-contain w-[104px] sm:w-[130px] h-auto"
             priority
           />
         </Link>
@@ -70,7 +72,7 @@ export default function Navbar() {
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3 sm:gap-5">
           <LocaleSwitcher />
 
           {/* Instagram */}
@@ -83,6 +85,22 @@ export default function Navbar() {
           >
             <Instagram className="w-5 h-5" />
           </a>
+
+          {/* Pedir orçamento (escolas e clubes) */}
+          <Link
+            href="/pedir-orcamento"
+            className="hidden md:inline-flex items-center bg-brand-green text-brand-dark text-sm font-bold rounded-lg px-4 py-2 whitespace-nowrap hover:brightness-110 transition-all"
+          >
+            {t('quote')}
+          </Link>
+          <Link
+            href="/pedir-orcamento"
+            aria-label={t('quote')}
+            className="md:hidden inline-flex items-center bg-brand-green text-brand-dark text-xs font-bold rounded-full px-2 min-[360px]:px-3 py-1.5 whitespace-nowrap hover:brightness-110 transition-all"
+          >
+            <FileText className="w-4 h-4 min-[360px]:hidden" aria-hidden="true" />
+            <span className="hidden min-[360px]:inline">{tQuote('nav_short')}</span>
+          </Link>
 
           {/* Cart */}
           <Link href="/carrinho" className="relative hover:text-brand-green transition-colors">
@@ -149,6 +167,7 @@ export default function Navbar() {
             { href: '/loja', label: t('shop') },
             { href: '/sobre', label: t('about') },
             { href: '/contacto', label: t('contact') },
+            { href: '/pedir-orcamento', label: t('quote') },
           ] satisfies { href: StaticPathname; label: string }[]).map(({ href, label }) => (
             <Link
               key={href}

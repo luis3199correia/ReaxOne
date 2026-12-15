@@ -16,6 +16,11 @@ interface Props {
   currentId: string | null;
   value: string[];
   onChange: (ids: string[]) => void;
+  /** Textos e limite, para reutilizar o seletor (ex.: cores de um pack). */
+  label?: string;
+  hint?: string;
+  addLabel?: string;
+  max?: number;
 }
 
 function move(list: string[], from: number, to: number): string[] {
@@ -27,17 +32,24 @@ function move(list: string[], from: number, to: number): string[] {
 }
 
 /** Produtos relacionados de um produto, pela ordem em que aparecem na loja e no checkout. */
-export default function RelatedProductsPicker({ options, currentId, value, onChange }: Props) {
+export default function RelatedProductsPicker({
+  options,
+  currentId,
+  value,
+  onChange,
+  label = 'Produtos relacionados',
+  hint = 'Aparecem por esta ordem na página do produto e no checkout. Sem nenhum escolhido, a página mostra outros produtos da mesma categoria.',
+  addLabel = '+ Adicionar produto relacionado…',
+  max = MAX_RELATED_PRODUCTS,
+}: Props) {
   const byId = new Map(options.map((o) => [o.id, o]));
   const available = options.filter((o) => o.id !== currentId && !value.includes(o.id));
-  const full = value.length >= MAX_RELATED_PRODUCTS;
+  const full = value.length >= max;
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">Produtos relacionados</label>
-      <p className="text-xs text-gray-400 mb-2">
-        Aparecem por esta ordem na página do produto e no checkout. Sem nenhum escolhido, a página mostra outros produtos da mesma categoria.
-      </p>
+      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+      <p className="text-xs text-gray-400 mb-2">{hint}</p>
 
       {value.length > 0 && (
         <ol className="space-y-1.5 mb-2">
@@ -74,7 +86,7 @@ export default function RelatedProductsPicker({ options, currentId, value, onCha
         onChange={(e) => e.target.value && onChange([...value, e.target.value])}
         className="input text-sm"
       >
-        <option value="">{full ? `Máximo de ${MAX_RELATED_PRODUCTS} produtos` : '+ Adicionar produto relacionado…'}</option>
+        <option value="">{full ? `Máximo de ${max} produtos` : addLabel}</option>
         {available.map((o) => (
           <option key={o.id} value={o.id}>{o.name}{o.active ? '' : ' (inativo)'}</option>
         ))}

@@ -23,6 +23,7 @@ function toProduct(p: any): Product {
     isEbook: p.category?.slug === 'ebooks' || !!p.isEbook,
     isFreeEbook: !!p.isFreeEbook,
     relatedIds: p.relatedIds ?? [],
+    packSize: p.packSize ?? null, // packs: o cartão leva à escolha de cores
   };
 }
 
