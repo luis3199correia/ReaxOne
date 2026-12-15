@@ -7,6 +7,7 @@ import {
   AlertCircle, Trash2, ImagePlus, Upload, Star, Download,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatPrice } from '@/lib/money';
 import FeaturedOrderCard, { type FeaturedItem } from '@/components/admin/FeaturedOrderCard';
 import RelatedProductsPicker from '@/components/admin/RelatedProductsPicker';
 
@@ -733,7 +734,7 @@ export default function AdminProductsPage() {
                       {p.category?.name ?? '—'}
                     </td>
                     <td className="px-4 py-3 text-sm font-semibold text-brand-dark">
-                      €{p.price.toFixed(2)}
+                      {formatPrice(p.price, 'pt')}
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
                       <span className={`text-sm font-medium ${

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Pencil, ToggleLeft, ToggleRight, Trash2, X, Check, Loader2, AlertCircle } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatPrice } from '@/lib/money';
 
 type DiscountType = 'PERCENTAGE' | 'FIXED';
 
@@ -51,7 +52,7 @@ function fromDateInput(value: string, endOfDay: boolean) {
 }
 
 function formatValue(d: Discount) {
-  return d.type === 'PERCENTAGE' ? `${d.value}%` : `€${d.value.toFixed(2)}`;
+  return d.type === 'PERCENTAGE' ? `${d.value}%` : `${formatPrice(d.value, 'pt')}`;
 }
 
 function formatDate(iso: string) {
@@ -249,7 +250,7 @@ export default function AdminDiscountsPage() {
                     <td className="px-4 py-4">
                       <p className="text-sm font-semibold text-brand-dark">{formatValue(d)}</p>
                       {d.minOrderAmount != null && (
-                        <p className="text-xs text-gray-400">mín. €{d.minOrderAmount.toFixed(2)}</p>
+                        <p className="text-xs text-gray-400">mín. {formatPrice(d.minOrderAmount, 'pt')}</p>
                       )}
                     </td>
                     <td className="px-4 py-4 text-sm text-gray-600 hidden md:table-cell">

@@ -3,6 +3,7 @@ import { Resend } from 'resend';
 import { SettingsService, PublicSettings } from '../settings/settings.service';
 import { PICKUP_ADDRESS, PICKUP_MAPS_URL, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl } from '../orders/pickup';
 import { GOOGLE_REVIEW_URL } from '../reviews/google-reviews';
+import { formatPrice } from '../common/money';
 
 const PAYMENT_LABELS: Record<string, string> = {
   MBWAY:         'MB Way',
@@ -51,7 +52,7 @@ function escapeHtml(text: string): string {
 function itemRow(i: MailItem): string {
   const total = i.isGift
     ? '<span style="color:#16A34A;font-weight:bold;">Oferta</span>'
-    : `€${(i.price * i.quantity).toFixed(2)}`;
+    : formatPrice(i.price * i.quantity);
   return `<tr>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${i.isGift ? '🎁 ' : ''}${esc(i.name)}${i.size ? ` (${esc(i.size)})` : ''}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:center;">${i.quantity}</td>
@@ -83,7 +84,7 @@ function discountRow(order: { discountCode?: string | null; discountAmount?: num
   if (!order.discountCode || !order.discountAmount) return '';
   return `<tr>
                 <td colspan="2" style="padding:6px 8px;text-align:right;color:#16A34A;">Desconto (${esc(order.discountCode)}):</td>
-                <td style="padding:6px 8px;text-align:right;color:#16A34A;">−€${order.discountAmount.toFixed(2)}</td>
+                <td style="padding:6px 8px;text-align:right;color:#16A34A;">−${formatPrice(order.discountAmount)}</td>
               </tr>`;
 }
 
@@ -200,7 +201,7 @@ export class MailService {
            <p style="font-size:14px;color:#333;margin:0;line-height:1.8;">
              Entidade: <strong>${escapeHtml(mb.entity)}</strong><br>
              Referência: <strong>${escapeHtml(formatMbReference(mb.reference))}</strong><br>
-             Valor: <strong>€${order.totalAmount.toFixed(2)}</strong>
+             Valor: <strong>${formatPrice(order.totalAmount)}</strong>
              ${mb.expiresAt ? `<br>Pagar até: <strong>${mb.expiresAt.toLocaleDateString('pt-PT')}</strong>` : ''}
            </p>
            <p style="font-size:12px;color:#888;margin:8px 0 0;">Paga no multibanco ou no homebanking. A confirmação é automática.</p>
@@ -209,7 +210,7 @@ export class MailService {
       ? `<div style="background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:16px;margin:20px 0;">
            <p style="font-size:13px;color:#888;margin:0 0 8px;font-weight:bold;">PAGAMENTO — EM MÃO</p>
            <p style="font-size:14px;color:#333;margin:0;line-height:1.8;">
-             Pagas <strong>€${order.totalAmount.toFixed(2)}</strong> no momento do levantamento.<br>
+             Pagas <strong>${formatPrice(order.totalAmount)}</strong> no momento do levantamento.<br>
              Referência: <strong>#${shortId}</strong>
            </p>
          </div>`
@@ -217,7 +218,7 @@ export class MailService {
       ? `<div style="background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:16px;margin:20px 0;">
            <p style="font-size:13px;color:#888;margin:0 0 8px;font-weight:bold;">PAGAMENTO — MB WAY</p>
            <p style="font-size:14px;color:#333;margin:0;line-height:1.8;">
-             Envia <strong>€${order.totalAmount.toFixed(2)}</strong> para <strong>${mbwayPhone}</strong><br>
+             Envia <strong>${formatPrice(order.totalAmount)}</strong> para <strong>${mbwayPhone}</strong><br>
              Referência: <strong>#${shortId}</strong>
            </p>
          </div>`
@@ -226,7 +227,7 @@ export class MailService {
            <p style="font-size:14px;color:#333;margin:0;line-height:1.8;">
              IBAN: <strong>${settings.iban}</strong><br>
              ${settings.ibanHolder ? `Titular: <strong>${settings.ibanHolder}</strong><br>` : ''}
-             Valor: <strong>€${order.totalAmount.toFixed(2)}</strong><br>
+             Valor: <strong>${formatPrice(order.totalAmount)}</strong><br>
              Referência: <strong>#${shortId}</strong>
            </p>
          </div>`;
@@ -268,7 +269,7 @@ export class MailService {
               <tbody>${itemsHtml}</tbody>
               <tfoot>${discountRow(order)}<tr>
                 <td colspan="2" style="padding:10px 8px;text-align:right;font-weight:bold;">Total:</td>
-                <td style="padding:10px 8px;text-align:right;font-weight:bold;color:#E8322A;">€${order.totalAmount.toFixed(2)}</td>
+                <td style="padding:10px 8px;text-align:right;font-weight:bold;color:#E8322A;">${formatPrice(order.totalAmount)}</td>
               </tr></tfoot>
             </table>
 
@@ -349,7 +350,7 @@ export class MailService {
               <tbody>${itemsHtml}</tbody>
               <tfoot><tr>
                 <td colspan="2" style="padding:10px 8px;text-align:right;font-weight:bold;">Total pago:</td>
-                <td style="padding:10px 8px;text-align:right;font-weight:bold;color:#16A34A;">€${order.totalAmount.toFixed(2)}</td>
+                <td style="padding:10px 8px;text-align:right;font-weight:bold;color:#16A34A;">${formatPrice(order.totalAmount)}</td>
               </tr></tfoot>
             </table>
 
@@ -416,7 +417,7 @@ export class MailService {
     const { error } = await this.resend.emails.send({
       from:    this.from,
       to:      [adminEmail],
-      subject: `🛒 Nova encomenda #${shortId} — €${order.totalAmount.toFixed(2)}`,
+      subject: `🛒 Nova encomenda #${shortId} — ${formatPrice(order.totalAmount)}`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;">
           <div style="background:#0F0F0F;padding:20px 24px;border-radius:8px 8px 0 0;">
@@ -447,7 +448,7 @@ export class MailService {
               <tbody>${itemsHtml}</tbody>
               <tfoot>${discountRow(order)}<tr>
                 <td colspan="2" style="padding:10px 8px;text-align:right;font-weight:bold;">Total:</td>
-                <td style="padding:10px 8px;text-align:right;font-weight:bold;font-size:16px;color:#E8322A;">€${order.totalAmount.toFixed(2)}</td>
+                <td style="padding:10px 8px;text-align:right;font-weight:bold;font-size:16px;color:#E8322A;">${formatPrice(order.totalAmount)}</td>
               </tr></tfoot>
             </table>
             ${notesBlock(order.notes)}
@@ -519,7 +520,7 @@ export class MailService {
             <p style="font-size:15px;line-height:1.6;">
               A encomenda <strong>#${shortId}</strong> de ${escapeHtml(order.firstName)} ${escapeHtml(order.lastName)}
               (${escapeHtml(order.email)}) tinha sido cancelada por falta de pagamento, mas a IfthenPay confirmou
-              agora o pagamento de <strong>€${order.totalAmount.toFixed(2)}</strong>.
+              agora o pagamento de <strong>${formatPrice(order.totalAmount)}</strong>.
             </p>
             <p style="font-size:14px;color:#555;line-height:1.6;">
               A encomenda foi reativada como paga e o stock voltou a ser descontado. Confirma se há stock para a enviar;
@@ -590,7 +591,7 @@ export class MailService {
             <p style="font-size:15px;line-height:1.6;">${info.body}</p>
             <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;">
               <tr><td style="padding:6px 0;color:#888;width:140px;">Referência</td><td style="padding:6px 0;font-weight:bold;">#${shortId}</td></tr>
-              <tr><td style="padding:6px 0;color:#888;">Total</td><td style="padding:6px 0;">€${order.totalAmount.toFixed(2)}</td></tr>
+              <tr><td style="padding:6px 0;color:#888;">Total</td><td style="padding:6px 0;">${formatPrice(order.totalAmount)}</td></tr>
             </table>
             ${info.askReview ? `
             <p style="font-size:15px;line-height:1.6;text-align:center;margin:24px 0 0;">A tua opinião ajuda outros atletas a conhecer a ReaxOne. Deixas-nos uma avaliação no Google? Demora menos de um minuto.</p>

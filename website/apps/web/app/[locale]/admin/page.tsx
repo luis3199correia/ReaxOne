@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { formatPrice } from '@/lib/money';
 import { Package, ShoppingBag, Users, TrendingUp, Loader2 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { useLocale } from 'next-intl';
@@ -51,7 +52,7 @@ export default function AdminDashboard() {
   const uniqueEmails  = new Set(orders.map((o) => o.email)).size;
 
   const stats = [
-    { label: 'Vendas totais',       value: `€${totalSales.toFixed(2)}`, icon: TrendingUp,  color: 'text-brand-green' },
+    { label: 'Vendas totais',       value: `${formatPrice(totalSales, 'pt')}`, icon: TrendingUp,  color: 'text-brand-green' },
     { label: 'Encomendas',          value: String(totalOrders),          icon: ShoppingBag, color: 'text-brand-primary' },
     { label: 'Pendentes',           value: String(pendingOrders),         icon: Package,     color: 'text-yellow-500' },
     { label: 'Clientes únicos',     value: String(uniqueEmails),          icon: Users,       color: 'text-blue-500' },
@@ -128,7 +129,7 @@ export default function AdminDashboard() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm font-semibold text-right text-brand-dark">
-                      €{order.totalAmount.toFixed(2)}
+                      {formatPrice(order.totalAmount, 'pt')}
                     </td>
                   </tr>
                 ))}

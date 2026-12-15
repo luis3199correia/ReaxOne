@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { formatPrice } from '@/lib/money';
 import { ChevronDown, ChevronUp, CheckCircle, Loader2, RefreshCw, XCircle, Trash2, AlertCircle, MessageCircle } from 'lucide-react';
 import { PICKUP_ADDRESS, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl } from '@/lib/pickup';
 import OrderInvoice, { InvoiceFields, hasInvoice } from '@/components/admin/OrderInvoice';
@@ -356,7 +357,7 @@ export default function AdminEncomendas() {
                           </select>
                         </td>
                         <td className="px-4 py-3 text-sm font-semibold text-right text-brand-dark">
-                          €{order.totalAmount.toFixed(2)}
+                          {formatPrice(order.totalAmount, 'pt')}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-1">
@@ -399,19 +400,19 @@ export default function AdminEncomendas() {
                                       </span>
                                       {item.isGift
                                         ? <span className="font-medium text-green-700">🎁 Oferta</span>
-                                        : <span className="font-medium">€{(item.price * item.quantity).toFixed(2)}</span>}
+                                        : <span className="font-medium">{formatPrice((item.price * item.quantity), 'pt')}</span>}
                                     </div>
                                   ))}
                                   {order.discountCode && (order.discountAmount ?? 0) > 0 && (
                                     <div className="flex justify-between text-sm text-green-700 pt-1 border-t">
                                       <span>Desconto ({order.discountCode})</span>
-                                      <span>−€{(order.discountAmount ?? 0).toFixed(2)}</span>
+                                      <span>−{formatPrice((order.discountAmount ?? 0), 'pt')}</span>
                                     </div>
                                   )}
                                   {order.shippingMethod && (
                                     <div className="flex justify-between text-sm text-gray-500 pt-1 border-t">
                                       <span>{order.shippingMethod === PICKUP_METHOD_ID ? 'Levantamento' : order.shippingMethodName || order.shippingMethod}</span>
-                                      <span>€{(order.shippingCost ?? 0).toFixed(2)}</span>
+                                      <span>{formatPrice((order.shippingCost ?? 0), 'pt')}</span>
                                     </div>
                                   )}
                                 </div>

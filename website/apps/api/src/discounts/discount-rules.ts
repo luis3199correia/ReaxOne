@@ -1,4 +1,5 @@
 import type { DiscountCode } from '@prisma/client';
+import { formatPrice } from '../common/money';
 
 /** reason !== null → código não aplicável (mensagem para o cliente). */
 export interface DiscountCheck {
@@ -36,7 +37,7 @@ export function evaluateDiscount(discount: DiscountRules, subtotal: number, now:
     return reject('Este código de desconto já atingiu o limite de utilizações.');
   }
   if (discount.minOrderAmount != null && subtotal < discount.minOrderAmount) {
-    return reject(`Este código exige uma compra mínima de €${discount.minOrderAmount.toFixed(2)}.`);
+    return reject(`Este código exige uma compra mínima de ${formatPrice(discount.minOrderAmount)}.`);
   }
 
   const raw = discount.type === 'PERCENTAGE' ? (subtotal * discount.value) / 100 : discount.value;

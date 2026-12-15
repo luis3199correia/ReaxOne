@@ -3,6 +3,8 @@
  * Os preços da loja já incluem IVA, por isso a venda vai com "IVA incluído".
  */
 
+import { formatPrice } from '../common/money';
+
 export const GENERIC_VAT_NUMBER = '999999990';
 export const GENERIC_CUSTOMER_NAME = 'Consumidor final';
 export const DOCUMENT_TYPE = 'Factura Recibo';
@@ -301,7 +303,7 @@ export function invoiceBlocker(order: InvoiceOrder): string | null {
     paidItemsTotal(order) * (1 - discount / 100) + Math.max(0, order.shippingCost),
   );
   if (!totalsMatch(expected, order.totalAmount)) {
-    return `As linhas da fatura (${expected.toFixed(2)} €) não correspondem ao total da encomenda (${order.totalAmount.toFixed(2)} €).`;
+    return `As linhas da fatura (${formatPrice(expected)}) não correspondem ao total da encomenda (${formatPrice(order.totalAmount)}).`;
   }
   return null;
 }
@@ -309,7 +311,7 @@ export function invoiceBlocker(order: InvoiceOrder): string | null {
 /** Aviso guardado quando o Facturalusa devolve um total diferente do da encomenda. */
 export function totalMismatchNote(saleTotal: number, orderTotal: number): string | null {
   if (totalsMatch(orderTotal, saleTotal)) return null;
-  return `Total no Facturalusa (${saleTotal.toFixed(2)} €) diferente do da encomenda (${orderTotal.toFixed(2)} €).`;
+  return `Total no Facturalusa (${formatPrice(saleTotal)}) diferente do da encomenda (${formatPrice(orderTotal)}).`;
 }
 
 /** Estado local a partir do estado devolvido pelo Facturalusa. */
