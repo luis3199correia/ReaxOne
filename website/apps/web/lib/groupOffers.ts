@@ -47,12 +47,3 @@ export function pricePerBall(pack: PackOffer): number {
   return pack.price / pack.balls;
 }
 
-/** Formata um preço em euros no formato do idioma (109,80 € / €109.80). */
-export function formatEuro(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === 'en' ? 'en-IE' : 'pt-PT', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}

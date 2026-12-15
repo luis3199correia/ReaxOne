@@ -10,7 +10,8 @@ import { isFreeEbook } from '@/store/cart.rules';
 import ProductCard, { Product } from '@/components/shop/ProductCard';
 import { api } from '@/lib/api';
 import { useCategoryLabel } from '@/lib/category';
-import { formatEuro, getFreeShippingThresholds } from '@/lib/settings';
+import { getFreeShippingThresholds } from '@/lib/settings';
+import { formatEuro, formatPrice } from '@/lib/money';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { ShopQuery, readShopQuery } from '@/lib/shopNavigation';
 import { pixelLead, pixelViewContent } from '@/lib/metaPixel';
@@ -289,7 +290,7 @@ export default function ProductPage({ params: paramsPromise }: Props) {
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-6">
               <p className="text-3xl font-bold text-brand-primary">
-                {product.price === 0 ? t('free') : `€${product.price.toFixed(2)}`}
+                {product.price === 0 ? t('free') : formatPrice(product.price, locale)}
               </p>
               {isEbook && <ProductGoogleRating locale={locale} />}
             </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
+import { formatPrice } from '@/lib/money';
 import { Loader2 } from 'lucide-react';
 
 interface Order {
@@ -75,7 +76,7 @@ export default function AccountPage() {
                     <StatusBadge status={order.status} />
                   </td>
                   <td className="px-4 py-3 text-sm text-right font-medium">
-                    €{Number(order.total).toFixed(2)}
+                    {formatPrice(Number(order.total), locale)}
                   </td>
                 </tr>
               ))}

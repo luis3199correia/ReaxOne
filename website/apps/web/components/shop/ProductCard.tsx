@@ -8,7 +8,7 @@ import { useCartStore } from '@/store/cart';
 import { isFreeEbook } from '@/store/cart.rules';
 import { useCategoryLabel } from '@/lib/category';
 import { productSlugFor } from '@/lib/productSlug';
-import { formatEuro } from '@/lib/settings';
+import { formatEuro, formatPrice } from '@/lib/money';
 import { PackComponent, pricePerBall } from '@/lib/packs';
 
 export interface Product {
@@ -117,7 +117,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         )}
         <div className="flex items-center justify-between mt-auto">
           <span className="text-lg font-bold text-brand-dark">
-            {freeEbook ? t('free') : `€${product.price.toFixed(2)}`}
+            {freeEbook ? t('free') : formatPrice(product.price, locale)}
           </span>
           {packSize > 0 && !isOutOfStock ? (
             // O cartão inteiro leva à página do produto, onde se escolhem as cores

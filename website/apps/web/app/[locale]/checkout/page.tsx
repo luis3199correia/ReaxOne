@@ -7,6 +7,7 @@ import { useRouter } from '@/i18n/navigation';
 import { Loader2, Truck, Check, AlertTriangle, Phone, BookOpen, MapPin, Tag, X } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
 import { api } from '@/lib/api';
+import { formatPrice } from '@/lib/money';
 import {
   detectZone,
   isCanaryIslands,
@@ -157,6 +158,7 @@ function ShippingOptionRow({ option, selected, onSelect }: {
   onSelect: () => void;
 }) {
   const t = useTranslations('checkout');
+  const locale = useLocale();
   return (
     <label
       className={`flex items-center justify-between gap-3 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
@@ -171,7 +173,7 @@ function ShippingOptionRow({ option, selected, onSelect }: {
         </div>
       </div>
       <span className="font-bold text-brand-dark whitespace-nowrap">
-        {option.price === 0 ? <span className="text-brand-green">{t('free')}</span> : `€${option.price.toFixed(2)}`}
+        {option.price === 0 ? <span className="text-brand-green">{t('free')}</span> : formatPrice(option.price, locale)}
       </span>
     </label>
   );
@@ -895,7 +897,7 @@ export default function CheckoutPage() {
                     {item.name} × {item.quantity}
                     <PackColorsNote packSize={item.packSize} packColors={item.packColors} packComponents={item.packComponents} />
                   </div>
-                  <span className="font-medium">€{(item.price * item.quantity).toFixed(2)}</span>
+                  <span className="font-medium">{formatPrice(item.price * item.quantity, locale)}</span>
                 </div>
               ))}
               {promotion && Object.entries(giftSelection).map(([productId, quantity]) => {
@@ -961,12 +963,12 @@ export default function CheckoutPage() {
             <div className="border-t pt-4 space-y-2">
               <div className="flex justify-between text-sm">
                 <span>{t('subtotal')}</span>
-                <span>€{total.toFixed(2)}</span>
+                <span>{formatPrice(total, locale)}</span>
               </div>
               {appliedDiscount && discountAmount > 0 && (
                 <div className="flex justify-between text-sm text-green-700">
                   <span>{t('discount')} ({appliedDiscount.code})</span>
-                  <span>−€{discountAmount.toFixed(2)}</span>
+                  <span>−{formatPrice(discountAmount, locale)}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm">
@@ -978,13 +980,13 @@ export default function CheckoutPage() {
                     ? <span className="italic text-xs">{t('shipping_pending')}</span>
                     : shippingCost === 0
                     ? '—'
-                    : `€${shippingCost.toFixed(2)}`
+                    : formatPrice(shippingCost, locale)
                   }
                 </span>
               </div>
               <div className="flex justify-between font-bold text-lg pt-2 border-t">
                 <span>{t('total')}</span>
-                <span>€{orderTotal.toFixed(2)}</span>
+                <span>{formatPrice(orderTotal, locale)}</span>
               </div>
             </div>
             {hasEbooks && (

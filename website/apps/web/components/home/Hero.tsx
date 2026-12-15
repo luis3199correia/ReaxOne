@@ -3,7 +3,8 @@ import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ArrowRight, GraduationCap, Trophy } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { PACK_EQUIPA, PACK_TURMA, formatEuro, packSlug, pricePerBall } from '@/lib/groupOffers';
+import { PACK_EQUIPA, PACK_TURMA, packSlug, pricePerBall } from '@/lib/groupOffers';
+import { formatEuro } from '@/lib/money';
 
 interface HeroProps {
   locale: string;

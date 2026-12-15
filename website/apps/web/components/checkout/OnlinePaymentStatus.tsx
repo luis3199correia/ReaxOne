@@ -80,7 +80,7 @@ export function MbwayPayment({ orderId, total, phone }: { orderId: string; total
       {state === 'pending' && (
         <div className="space-y-3 text-sm text-gray-600 leading-relaxed">
           <p>
-            Enviámos um pedido de <strong>€{total}</strong>{phone && <> para o número <strong>{phone}</strong></>}.
+            Enviámos um pedido de <strong>{total}</strong>{phone && <> para o número <strong>{phone}</strong></>}.
             Abre a app MB WAY e aceita o pagamento nos próximos 4 minutos.
           </p>
           <p className="flex items-center gap-2 text-gray-500">
@@ -112,7 +112,7 @@ export function MultibancoPayment({ orderId, total, entity, reference, expires }
           <div className="bg-gray-50 rounded-lg p-4 text-sm font-mono text-gray-700 space-y-1">
             <p><span className="text-gray-400">Entidade:</span> {entity}</p>
             <p><span className="text-gray-400">Referência:</span> {formatMbReference(reference)}</p>
-            <p><span className="text-gray-400">Valor:</span> €{total}</p>
+            <p><span className="text-gray-400">Valor:</span> {total}</p>
           </div>
           {expiresDate && !Number.isNaN(expiresDate.getTime()) && (
             <p className="text-xs text-gray-400 mt-3">

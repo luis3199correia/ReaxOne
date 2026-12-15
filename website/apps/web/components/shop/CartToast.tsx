@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { formatPrice } from '@/lib/money';
 import { ShoppingCart, X, Check } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
 import PackColorsNote from '@/components/shop/PackColorsNote';
@@ -69,7 +70,7 @@ export default function CartToast() {
           <p className="font-semibold text-brand-dark text-sm leading-snug truncate">{lastAdded.name}</p>
           {lastAdded.size && <p className="text-xs text-gray-400 mt-0.5">{t('size_label')}: {lastAdded.size}</p>}
           <PackColorsNote packSize={lastAdded.packSize} packColors={lastAdded.packColors} packComponents={lastAdded.packComponents} className="mt-0.5" />
-          <p className="text-brand-primary font-bold text-sm mt-1">€{lastAdded.price.toFixed(2)}</p>
+          <p className="text-brand-primary font-bold text-sm mt-1">{formatPrice(lastAdded.price, locale)}</p>
         </div>
       </div>
 

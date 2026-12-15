@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { fetchPublicSettings } from '@/lib/settings';
 import { localeAlternates } from '@/lib/seo';
+import { formatPrice } from '@/lib/money';
 import { productSlugFor } from '@/lib/productSlug';
 import GoogleReviews from '@/components/home/GoogleReviews';
 import Hero from '@/components/home/Hero';
@@ -136,7 +137,7 @@ export default async function HomePage() {
                 <h3 className="font-semibold text-sm text-brand-dark leading-snug mb-1">
                   {product.name}
                 </h3>
-                <p className="text-brand-primary font-bold">€{product.price.toFixed(2)}</p>
+                <p className="text-brand-primary font-bold">{formatPrice(product.price, locale)}</p>
               </div>
             </Link>
           ))}

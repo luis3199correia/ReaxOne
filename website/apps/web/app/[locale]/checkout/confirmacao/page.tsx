@@ -5,6 +5,7 @@ import { pushPendingPurchase } from '@/lib/analytics';
 import { useSearchParams } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
 import { useLocale } from 'next-intl';
+import { formatPrice } from '@/lib/money';
 import { CheckCircle, Smartphone, Building2, ArrowRight, MapPin, HandCoins } from 'lucide-react';
 import { whatsappUrl, formatWhatsappDisplay } from '@/lib/settings';
 import { useSettings } from '@/components/providers/SettingsProvider';
@@ -18,7 +19,7 @@ function ConfirmacaoContent() {
   const locale   = useLocale();
   const settings = useSettings();
   const orderId  = params.get('order') ?? '';
-  const total    = params.get('total') ?? '0.00';
+  const total    = formatPrice(Number(params.get('total') ?? 0), locale);
   const method   = params.get('method') ?? 'mbway';
   const email    = params.get('email') ?? '';
   const isPickup = params.get('delivery') === 'pickup';
@@ -89,7 +90,7 @@ function ConfirmacaoContent() {
               <h2 className="font-semibold text-brand-dark">Pagamento em mão</h2>
             </div>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Pagas <strong>€{total}</strong> no momento do levantamento. Indica a referência <strong>#{shortId}</strong>.
+              Pagas <strong>{total}</strong> no momento do levantamento. Indica a referência <strong>#{shortId}</strong>.
             </p>
           </>
         ) : method === 'mbway' ? (
@@ -99,7 +100,7 @@ function ConfirmacaoContent() {
               <h2 className="font-semibold text-brand-dark">Pagamento por MB Way</h2>
             </div>
             <p className="text-sm text-gray-600 leading-relaxed mb-3">
-              Vai receber um pedido de pagamento de <strong>€{total}</strong> no teu telemóvel.
+              Vai receber um pedido de pagamento de <strong>{total}</strong> no teu telemóvel.
               Aceita o pagamento na aplicação MB Way.
             </p>
             {settings.whatsappEnabled ? (
@@ -125,7 +126,7 @@ function ConfirmacaoContent() {
               <h2 className="font-semibold text-brand-dark">Pagamento por Transferência Bancária</h2>
             </div>
             <p className="text-sm text-gray-600 leading-relaxed mb-3">
-              Transfere <strong>€{total}</strong> para o IBAN abaixo e indica a referência{' '}
+              Transfere <strong>{total}</strong> para o IBAN abaixo e indica a referência{' '}
               <strong>#{shortId}</strong> na descrição da transferência.
             </p>
             <div className="bg-gray-50 rounded-lg p-4 text-sm font-mono text-gray-700 space-y-1">

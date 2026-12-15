@@ -108,15 +108,6 @@ export async function fetchPublicSettings(): Promise<PublicSettings> {
   }
 }
 
-// "35 €" em PT, "€35" em EN; casas decimais só quando necessárias
-export function formatEuro(amount: number, locale: string): string {
-  return new Intl.NumberFormat(locale === 'en' ? 'en-IE' : 'pt-PT', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  }).format(amount);
-}
-
 export function whatsappUrl(number: string, text?: string): string {
   return text ? `https://wa.me/${number}?text=${text}` : `https://wa.me/${number}`;
 }

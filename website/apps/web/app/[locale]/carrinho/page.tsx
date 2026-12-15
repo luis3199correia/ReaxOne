@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
+import { formatPrice } from '@/lib/money';
 import { Link } from '@/i18n/navigation';
 import Image from 'next/image';
 import { useCartStore } from '@/store/cart';
@@ -59,7 +60,7 @@ export default function CartPage() {
                 )}
                 <PackColorsNote packSize={item.packSize} packColors={item.packColors} packComponents={item.packComponents} className="mt-0.5" />
                 <p className="text-brand-primary font-bold mt-1">
-                  €{(item.price * item.quantity).toFixed(2)}
+                  {formatPrice(item.price * item.quantity, locale)}
                 </p>
               </div>
               <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-2">
@@ -94,7 +95,7 @@ export default function CartPage() {
           <GiftPromotionHint items={items} />
           <div className="flex justify-between mb-3">
             <span>{t('subtotal')}</span>
-            <span>€{total.toFixed(2)}</span>
+            <span>{formatPrice(total, locale)}</span>
           </div>
           <div className="flex justify-between mb-4 pb-4 border-b">
             <span>{t('shipping')}</span>
@@ -102,7 +103,7 @@ export default function CartPage() {
           </div>
           <div className="flex justify-between font-bold text-lg mb-6">
             <span>{t('total')}</span>
-            <span>€{total.toFixed(2)}</span>
+            <span>{formatPrice(total, locale)}</span>
           </div>
           <Link href="/checkout" className="btn-primary w-full text-center block">
             {t('checkout')}

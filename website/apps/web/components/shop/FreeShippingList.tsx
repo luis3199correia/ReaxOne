@@ -1,4 +1,4 @@
-import { formatEuro } from '@/lib/settings';
+import { formatEuro } from '@/lib/money';
 import type { FreeShippingThresholds } from '@/lib/shippingRates';
 
 type Locale = 'pt' | 'en';

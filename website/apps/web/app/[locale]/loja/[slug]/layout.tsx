@@ -2,6 +2,7 @@ import { serverApiUrl } from '@/lib/serverApi';
 import { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { localeAlternates } from '@/lib/seo';
+import { formatPrice } from '@/lib/money';
 import { productAlternates, productPath, productSlugFor } from '@/lib/productSlug';
 import { buildProductJsonLd, jsonLdScript, type JsonLdProduct } from '@/lib/productJsonLd';
 import type { Locale } from '@/i18n/config';
@@ -50,12 +51,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     } = await res.json();
 
     const isEn = locale === 'en';
+    const price = formatPrice(p.price, locale);
     const name = (isEn && p.nameEn?.trim()) || p.name;
     // `||` e não `??`: uma descrição vazia também tem de cair no texto por omissão
     const description = summarize((isEn && p.descriptionEn) || p.description)
       || (isEn
-        ? `${name} — €${p.price.toFixed(2)}. Order now from ReaxOne.`
-        : `${name} — €${p.price.toFixed(2)}. Encomenda agora na ReaxOne.`);
+        ? `${name} — ${price}. Order now from ReaxOne.`
+        : `${name} — ${price}. Encomenda agora na ReaxOne.`);
 
     return {
       title: name,

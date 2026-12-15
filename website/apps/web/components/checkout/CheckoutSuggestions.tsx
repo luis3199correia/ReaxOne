@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatPrice } from '@/lib/money';
 import { useCartStore } from '@/store/cart';
 import type { Product } from '@/components/shop/ProductCard';
 import { checkoutSuggestions } from '@/lib/relatedProducts';
@@ -59,7 +60,7 @@ export default function CheckoutSuggestions() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-gray-700 truncate">{name}</p>
-                <p className="text-xs font-semibold">€{p.price.toFixed(2)}</p>
+                <p className="text-xs font-semibold">{formatPrice(p.price, locale)}</p>
               </div>
               <button
                 type="button"

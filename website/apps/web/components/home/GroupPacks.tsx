@@ -7,11 +7,11 @@ import {
   PACK_TURMA,
   QUOTE_MIN_BALLS,
   UNIT_BALL_PRICE,
-  formatEuro,
   packSlug,
   pricePerBall,
   type PackOffer,
 } from '@/lib/groupOffers';
+import { formatEuro } from '@/lib/money';
 
 interface GroupPacksProps {
   locale: string;
