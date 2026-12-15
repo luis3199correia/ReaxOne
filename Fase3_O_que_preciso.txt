@@ -1,0 +1,44 @@
+REAXONE - FASE 3: O QUE PRECISO DE TI
+=====================================
+Dois trabalhos: escalões automáticos de preço no carrinho e variantes de cor.
+Até lá mantém-se a oferta automática por quantidade.
+
+
+1. ESCALÕES AUTOMÁTICOS NO CARRINHO
+-----------------------------------
+Proposta:  1-19 bolas = 9,90 EUR  |  20-49 bolas = 9,15 EUR ("poupas X EUR")  |  50+ = sob orçamento
+
+Decisões que preciso:
+[ ] Confirmar os escalões e os preços acima (com IVA incluído?)
+[ ] O escalão soma todas as cores? (proposta: sim)
+[ ] As bolas dentro dos packs contam para o escalão?
+    (proposta: não, os packs já têm preço próprio)
+[ ] Com 50 ou mais bolas: bloqueio o checkout e mando para "Pedir orçamento",
+    ou deixo comprar a 9,15 EUR e mostro só um aviso?
+[ ] A oferta automática por quantidade (bola de oferta) acaba quando entrarem
+    os escalões, ou somam-se as duas?
+[ ] Códigos de desconto: acumulam com o escalão ou não?
+[ ] Na fatura (FacturaLusa): mostrar o preço unitário já com desconto (9,15)
+    ou 9,90 com uma linha de desconto?
+[ ] Os escalões valem também para outros produtos (meias, acessórios)
+    ou só para bolas?
+
+
+2. VARIANTES DE COR (um só produto "Bola" com as cores como opções)
+-------------------------------------------------------------------
+[ ] Lista final de cores e o SKU de cada uma na Batch (confirmar que não mudam)
+[ ] Fotos de cada cor no mesmo enquadramento (fundo e ângulo iguais)
+[ ] Nome do produto único em PT / EN / ES
+[ ] Cor que aparece por defeito
+[ ] Quando uma cor esgota: esconder a opção, ou mostrar "esgotada"?
+[ ] As páginas antigas de cada cor: confirmar que as redireciono para o
+    produto único (para não perder o Google nem links partilhados)
+[ ] Avaliações e preço: iguais para todas as cores? (proposta: sim)
+[ ] Há outros produtos com variantes (meias com tamanhos/cores)?
+    Se sim, faço já o sistema a pensar nisso.
+
+
+3. ANTES DE COMEÇAR
+-------------------
+[ ] Fase 2 terminada (ou dizer-me se passamos a Fase 3 à frente)
+[ ] Data alvo, se houver alguma campanha associada

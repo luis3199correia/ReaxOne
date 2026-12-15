@@ -1,0 +1,66 @@
+REAXONE - FASE 2: O QUE PRECISO DE TI
+=====================================
+Ordem: 1) Escolas & Professores  ->  2) Clubes & Treinadores  ->  3) Versão ES
+Todas as páginas novas levam também versão EN.
+
+
+1. PÁGINA ESCOLAS & PROFESSORES
+-------------------------------
+[ ] Testemunho do Paulino Silva: texto final + autorização por escrito
+    (o nome e o logótipo da escola NUNCA aparecem)
+[ ] Foto do Paulino (opcional)
+[ ] Fotos de aulas de Educação Física: com autorização dos pais,
+    ou sem caras reconhecíveis
+[ ] Validar o plano de aula (45 min, 24 alunos, 12 bolas): exercícios e tempos
+[ ] Sugestões por ciclo (1.º ciclo, 2.º/3.º ciclo, secundário):
+    confirmar ou dar-me os exercícios de cada um
+[ ] Perguntas para a FAQ das escolas (as que os professores fazem mais),
+    por exemplo: idade mínima, segurança, garantia, compras públicas/cabimento
+[ ] Confirmar a frase: "Em encomendas a partir de 50 bolas, entregamos em mão
+    e damos uma aula de demonstração à turma."
+[ ] Zona onde fazes entregas em mão (todo o país? só algumas regiões?)
+
+
+2. PÁGINA CLUBES & TREINADORES
+------------------------------
+[ ] PREÇOS DAS MEIAS DE EQUIPA (por par, e se há escalões por quantidade)
+[ ] Meias: tamanhos, cores, fotos e SKU na Batch (ou só sob orçamento?)
+[ ] Testemunho do Diogo Palminha: texto final + autorização por escrito
+[ ] Foto do Diogo (opcional)
+[ ] Exercícios por modalidade: padel, ténis, futebol, formação
+    (pelo menos 2-3 por modalidade, ou indicar de onde os tiro)
+[ ] Fotos de treinos de equipa (mesmas regras das fotos de crianças)
+[ ] Perguntas para a FAQ dos clubes
+
+
+3. VERSÃO ESPANHOLA (reaxone.com/es)
+------------------------------------
+[ ] Quem revê as traduções (de preferência nativo)
+[ ] Nomes dos produtos em ES (bolas, cores, packs, ebooks)
+[ ] Guias de professor e treinador em ES: ficheiros PDF prontos a carregar
+[ ] Ebooks em ES: existem? Se sim, os PDFs
+[ ] Termos, privacidade e política de envios em ES (texto revisto por ti
+    ou por quem trata da parte legal)
+[ ] IfthenPay: resposta sobre o Bizum (se não houver, avançamos sem ele)
+[ ] Contabilidade: IVA nas vendas a Espanha (vendas à distância / OSS)
+[ ] FacturaLusa: confirmar que emite bem faturas para clubes espanhóis com CIF
+[ ] Email de contacto/apoio para clientes espanhóis (o mesmo ou outro?)
+
+
+4. PENDENTES DA FASE 1 (convém fechar antes)
+--------------------------------------------
+[ ] Autorização dos pais para a foto images/lifestyle/treino-reacao-criancas.jpg
+    (grelha da comunidade na home), ou retiro-a
+[ ] Confirmar que Multibanco e cartão estão ativos no IfthenPay
+    (o rodapé mostra-os sempre)
+[ ] Hero: se houver um original com mais de 1672 px de largura, envia
+[ ] Capa_Pack-Turma_PT.jpg em apps/web/public/images/fotos: fica ou apago?
+
+
+REGRAS QUE SE MANTÊM
+--------------------
+- Prazos: "pró-forma até 48 h" e "entrega em 2-4 dias úteis"
+- Pró-formas feitas à mão na FacturaLusa
+- Entrega em mão com aula de demonstração: caso a caso, não é opção do carrinho
+- "Quem já usa" escondido até haver pelo menos 3 escolas ou clubes reais
+- Pack Turma 109,80 EUR (12 bolas) | Pack Equipa 183 EUR (20 bolas) | 50+ sob orçamento
