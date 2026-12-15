@@ -7,6 +7,7 @@ import { MAX_QUANTITY_PER_ITEM, NOTES_MAX_LENGTH, PAYMENT_METHODS } from './orde
 
 const MAX_LINES = 50;
 const MAX_GIFTS = 20;
+const MAX_PACK_COLOURS = 20;
 const ID_MAX = 64;
 const NAME_MAX = 100;
 const EMAIL_MAX = 254;
@@ -27,6 +28,15 @@ const PRODUCT_NAME_MAX = 300;
  * ofertas e stock são sempre recalculados/validados no OrdersService.
  * O ValidationPipe global (whitelist + forbidNonWhitelisted) rejeita campos a mais.
  */
+/** Pack: quantas bolas de cada cor (o OrdersService valida a soma e as cores). */
+export class CreateOrderPackColorDto {
+  @IsString() @IsNotEmpty() @MaxLength(ID_MAX)
+  productId: string;
+
+  @IsInt() @Min(0) @Max(MAX_QUANTITY_PER_ITEM)
+  quantity: number;
+}
+
 export class CreateOrderItemDto {
   @IsString() @IsNotEmpty() @MaxLength(ID_MAX)
   productId: string;
@@ -36,6 +46,11 @@ export class CreateOrderItemDto {
 
   @IsOptional() @IsString() @MaxLength(SIZE_MAX)
   size?: string;
+
+  // Só em packs; sem cores escolhidas vão sortidas
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_PACK_COLOURS)
+  @ValidateNested({ each: true }) @Type(() => CreateOrderPackColorDto)
+  packColors?: CreateOrderPackColorDto[];
 
   // Enviados pelo checkout, mas ignorados: o servidor usa o nome e o preço da BD
   @IsOptional() @IsString() @MaxLength(PRODUCT_NAME_MAX)

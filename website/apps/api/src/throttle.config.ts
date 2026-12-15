@@ -9,6 +9,7 @@ const SENSITIVE_ROUTES = new Set([
   'POST /api/auth/forgot-password',
   'POST /api/auth/reset-password',
   'POST /api/contact',
+  'POST /api/quotes', // pedido de orçamento (envia emails)
   'POST /api/orders',
   'POST /api/discounts/validate', // evita adivinhar códigos por força bruta
 ]);

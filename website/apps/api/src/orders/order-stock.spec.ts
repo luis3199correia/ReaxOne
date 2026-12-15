@@ -49,4 +49,19 @@ describe('orderStockLines', () => {
   it('ignora quantidades inválidas', () => {
     expect(orderStockLines([{ productId: 'x', quantity: 0 }])).toEqual([]);
   });
+
+  it('desdobra os packs nas bolas de cada cor (× número de packs) e soma às bolas soltas', () => {
+    const lines = orderStockLines([
+      { productId: 'pack-turma', quantity: 2, packContents: [
+        { productId: 'vermelha', name: 'Bola Vermelha', quantity: 8 },
+        { productId: 'azul', name: 'Bola Azul', quantity: 4 },
+      ], product: { ebookFile: null, category: { slug: 'packs' } } },
+      { productId: 'azul', quantity: 1, product: null },
+    ]);
+
+    expect(lines).toEqual([
+      { productId: 'vermelha', quantity: 16 },
+      { productId: 'azul', quantity: 9 },
+    ]);
+  });
 });

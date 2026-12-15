@@ -36,6 +36,11 @@ describe('buildBatchCatalogCsv', () => {
     );
   });
 
+  it('deixa os packs de fora (a Batch recebe as bolas de cada cor)', () => {
+    const pack = { ...sock, id: 'c3', name: 'Pack Turma', sku: 'RX-0003', packSize: 12 };
+    expect(buildBatchCatalogCsv([sock, pack]).trim().split('\n')).toHaveLength(2);
+  });
+
   it('limpa o nome e aceita produto sem imagem nem SKU', () => {
     const line = buildBatchCatalogCsv([{ ...sock, name: 'Bola "Pro"', sku: null, images: [] }]).trim().split('\n')[1];
     expect(line).toBe(',Bola Pro,,,c1,7.50,,0');

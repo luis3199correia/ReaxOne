@@ -19,6 +19,7 @@ import { InvoicingService } from '../invoicing/invoicing.service';
 import { isEbookProduct, isFreeEbook } from '../products/free-ebook';
 import { EbooksService } from '../ebooks/ebooks.service';
 import { StockMove, orderStockLines, stockMoveForDelete, stockMoveForStatus } from './order-stock';
+import { PackSelectionError, expandPackLines, packLabel, resolvePackContents } from './pack-contents';
 import {
   OnlineMethod, amountMatches, enabledOnlineMethods, isOnlineMethod, normalizeMbwayPhone,
 } from '../payments/ifthenpay.rules';
@@ -107,6 +108,7 @@ export class OrdersService {
       productId: string;
       quantity: number;
       size?: string;
+      packColors?: Array<{ productId: string; quantity: number }>; // só em packs
     }>;
   }) {
     const { items, itemsTotal } = await this.priceItems(data.items);
@@ -154,7 +156,8 @@ export class OrdersService {
       const discountAmount = discount?.amount ?? 0;
       const totalAmount = roundCents(itemsTotal - discountAmount + shippingCost);
 
-      const stockLines = [...items.filter((i) => !i.isEbook), ...giftLines];
+      // Packs: descontam as bolas de cada cor, não o próprio pack
+      const stockLines = expandPackLines([...items.filter((i) => !i.isEbook), ...giftLines]);
       for (const item of stockLines) {
         // Decremento condicional e atómico: só desconta se ainda houver stock
         // suficiente, evitando vender a mesma unidade a dois clientes em simultâneo.
@@ -195,6 +198,7 @@ export class OrdersService {
                 price:     item.price,
                 quantity:  item.quantity,
                 size:      item.size,
+                packContents: item.packContents ?? undefined,
               })),
               ...giftLines.map((gift) => ({
                 productId: gift.productId,
@@ -251,7 +255,7 @@ export class OrdersService {
     if (!online) this.notifyAdminOfOrder(order);
 
     // Avisar o admin dos produtos que esgotaram com esta encomenda
-    const physicalIds = [...new Set([...items.filter((i) => !i.isEbook), ...giftLines].map((i) => i.productId))];
+    const physicalIds = [...new Set(expandPackLines([...items.filter((i) => !i.isEbook), ...giftLines]).map((i) => i.productId))];
     if (physicalIds.length > 0) {
       this.fireAndForget(() => this.notifySoldOut(physicalIds), '[Mail] Erro ao avisar produtos esgotados');
     }
@@ -300,7 +304,8 @@ export class OrdersService {
       wantsInvoice:   order.wantsInvoice,
       nif:            order.nif,
       companyName:    order.companyName,
-      items:          order.items ?? [],
+      // Packs: o nome leva as cores (ex.: "Pack Turma (4× Bola Vermelha, …)")
+      items:          (order.items ?? []).map((i: any) => ({ ...i, name: packLabel(i.name, i.packContents) })),
     };
   }
 
@@ -333,7 +338,9 @@ export class OrdersService {
    * Preço, nome e tipo de cada linha vêm da base de dados — do browser só se
    * aproveitam o produto, a quantidade e o tamanho.
    */
-  private async priceItems(rawItems: Array<{ productId: string; quantity: number; size?: string }>) {
+  private async priceItems(rawItems: Array<{
+    productId: string; quantity: number; size?: string; packColors?: Array<{ productId: string; quantity: number }>;
+  }>) {
     if (!Array.isArray(rawItems) || rawItems.length === 0) {
       throw new BadRequestException('A encomenda não tem produtos.');
     }
@@ -345,7 +352,15 @@ export class OrdersService {
 
     const products = await this.prisma.product.findMany({
       where:  { id: { in: rawItems.map((i) => i.productId) }, active: true },
-      select: { id: true, name: true, price: true, ebookFile: true, ebookFileEn: true, category: { select: { slug: true } } },
+      select: {
+        id: true, name: true, price: true, ebookFile: true, ebookFileEn: true, packSize: true,
+        category: { select: { slug: true } },
+        packComponents: {
+          where: { component: { active: true } },
+          orderBy: { position: 'asc' },
+          select: { component: { select: { id: true, name: true } } },
+        },
+      },
     });
     const byId = new Map(products.map((p) => [p.id, p]));
 
@@ -362,10 +377,24 @@ export class OrdersService {
         quantity:  i.quantity,
         size:      typeof i.size === 'string' ? i.size : undefined,
         isEbook:   isEbookProduct(product),
+        packContents: product.packSize ? this.packContents(product, i.packColors) : null,
       };
     });
     const itemsTotal = roundCents(items.reduce((acc, i) => acc + i.price * i.quantity, 0));
     return { items, itemsTotal };
+  }
+
+  /** Cores de um pack escolhidas pelo cliente (ou sortidas), validadas contra o pack. */
+  private packContents(
+    product: { packSize: number | null; packComponents: Array<{ component: { id: string; name: string } }> },
+    selection: Array<{ productId: string; quantity: number }> | undefined,
+  ) {
+    try {
+      return resolvePackContents(product.packSize!, product.packComponents.map((pc) => pc.component), selection);
+    } catch (e) {
+      if (e instanceof PackSelectionError) throw new BadRequestException(e.message);
+      throw e;
+    }
   }
 
   /**
@@ -402,14 +431,20 @@ export class OrdersService {
     });
     const byId = new Map(products.map((p) => [p.id, p]));
 
-    // Só os itens físicos vão para a Batch; se todos forem ebooks não há envio
-    const physicalItems = order.items.filter((i: any) => {
+    // Só os itens físicos vão para a Batch; se todos forem ebooks não há envio.
+    // Os packs seguem desdobrados nas bolas de cada cor (SKU de cada cor).
+    const physicalItems = expandPackLines(order.items.filter((i: any) => {
       const product = byId.get(i.productId);
       return product && !isEbookProduct(product);
-    });
+    }));
     if (physicalItems.length === 0) return;
 
-    const cart = batchCart(physicalItems.map((i: any) => ({ ...i, sku: byId.get(i.productId)?.sku ?? null })));
+    const skus = await this.prisma.product.findMany({
+      where:  { id: { in: [...new Set(physicalItems.map((i: any) => i.productId))] } },
+      select: { id: true, sku: true },
+    });
+    const skuById = new Map(skus.map((p) => [p.id, p.sku]));
+    const cart = batchCart(physicalItems.map((i: any) => ({ ...i, sku: skuById.get(i.productId) ?? null })));
     if (cart.missingSku.length > 0) {
       this.logger.error(`[Batch] Encomenda ${order.id}: produtos sem SKU (${cart.missingSku.join(', ')}) — a Batch vai recusar o envio`);
     }
@@ -595,7 +630,7 @@ export class OrdersService {
         data:  { stock: { decrement: line.quantity } },
       });
       if (updated.count === 0) {
-        const name = items.find((i) => i.productId === line.productId)?.product?.name ?? line.productId;
+        const name = items.find((i) => i.productId === line.productId)?.product?.name ?? 'uma das cores de um pack';
         throw new BadRequestException(`Sem stock suficiente de "${name}" para reativar a encomenda.`);
       }
     }
@@ -663,9 +698,8 @@ export class OrdersService {
       const current = await tx.order.findUniqueOrThrow({ where: { id: payment.orderId }, select: { status: true } });
       const wasCancelled = current.status === 'CANCELLED';
       if (wasCancelled) {
-        for (const item of payment.order.items) {
-          if (item.product && isEbookProduct(item.product)) continue;
-          await tx.product.update({ where: { id: item.productId }, data: { stock: { decrement: item.quantity } } });
+        for (const line of orderStockLines(payment.order.items)) {
+          await tx.product.update({ where: { id: line.productId }, data: { stock: { decrement: line.quantity } } });
         }
       }
       const order = await tx.order.update({

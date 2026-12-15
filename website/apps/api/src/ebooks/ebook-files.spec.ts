@@ -69,4 +69,15 @@ describe('watermarkText', () => {
     expect(watermarkText('joão@exemplo.pt', 'abcdefgh'))
       .toBe('Licenciado a jo?o@exemplo.pt - Encomenda #ABCDEFGH');
   });
+
+  it('attaches the guide of a group pack like an ebook', () => {
+    const files = ebookFilesForOrder([{
+      productId: 'pack',
+      product: { name: 'Pack Turma', slug: 'pack-turma', ebookFile: null, ebookFileEn: null, guideFile: 'guias/professor-pt.pdf', guideFileEn: 'guias/teacher-en.pdf' },
+    }]);
+    expect(files.map((f) => [f.key, f.filename])).toEqual([
+      ['guias/professor-pt.pdf', 'pack-turma-pt.pdf'],
+      ['guias/teacher-en.pdf', 'pack-turma-en.pdf'],
+    ]);
+  });
 });

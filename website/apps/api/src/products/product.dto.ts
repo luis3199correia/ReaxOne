@@ -12,6 +12,7 @@ import {
   IsUrl,
   Matches,
   MaxLength,
+  Max,
   Min,
   ValidateBy,
 } from 'class-validator';
@@ -19,6 +20,8 @@ import { isValidEbookKey } from '../ebooks/ebook-files';
 
 const MAX_FEATURED_REORDER = 200;
 export const MAX_RELATED_PRODUCTS = 12;
+export const MAX_PACK_COMPONENTS = 12;
+const MAX_PACK_SIZE = 500;
 const SKU_FORMAT = /^[A-Za-z0-9._-]{1,64}$/;
 
 const DOWNLOAD_URL_OPTIONS ={ protocols: ['http', 'https'], require_protocol: true };
@@ -126,6 +129,31 @@ export class CreateProductDto {
   @IsString({ each: true })
   @IsNotEmpty({ each: true })
   relatedIds?: string[];
+
+  // Pack para grupos: nº de unidades (ex.: 12) a repartir pelas cores (null = não é pack)
+  @IsOptional()
+  @IsInt()
+  @Min(2)
+  @Max(MAX_PACK_SIZE)
+  packSize?: number | null;
+
+  // Cores do pack (produtos físicos), pela ordem do seletor (substitui a lista atual)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_PACK_COMPONENTS)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  packComponentIds?: string[];
+
+  // Guia do pack (professor/treinador): PDF no R2, enviado como os ebooks (null limpa)
+  @IsOptional()
+  @IsEbookKey()
+  guideFile?: string | null;
+
+  @IsOptional()
+  @IsEbookKey()
+  guideFileEn?: string | null;
 
   // Ebooks pagos: PDF no bucket R2 privado, enviado em anexo após o pagamento (null limpa)
   @IsOptional()

@@ -25,6 +25,9 @@ interface EbookOrderItem {
     slug: string;
     ebookFile?: string | null;
     ebookFileEn?: string | null;
+    // Packs para grupos: guia (professor/treinador) enviado como os ebooks
+    guideFile?: string | null;
+    guideFileEn?: string | null;
   } | null;
 }
 
@@ -45,8 +48,10 @@ export function ebookFilesForOrder(items: EbookOrderItem[]): EbookFile[] {
     if (!product || seen.has(item.productId)) continue;
     seen.add(item.productId);
 
-    const pt = product.ebookFile && isValidEbookKey(product.ebookFile) ? product.ebookFile : null;
-    const en = product.ebookFileEn && isValidEbookKey(product.ebookFileEn) ? product.ebookFileEn : null;
+    const ptKey = product.ebookFile || product.guideFile;
+    const enKey = product.ebookFileEn || product.guideFileEn;
+    const pt = ptKey && isValidEbookKey(ptKey) ? ptKey : null;
+    const en = enKey && isValidEbookKey(enKey) ? enKey : null;
     const bothLanguages = !!pt && !!en;
 
     if (pt) {

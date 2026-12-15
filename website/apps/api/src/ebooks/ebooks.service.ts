@@ -29,7 +29,7 @@ export class EbooksService {
       where:  { id: orderId },
       select: {
         id: true, email: true, firstName: true,
-        items: { select: { productId: true, product: { select: { name: true, slug: true, ebookFile: true, ebookFileEn: true } } } },
+        items: { select: { productId: true, product: { select: { name: true, slug: true, ebookFile: true, ebookFileEn: true, guideFile: true, guideFileEn: true } } } },
       },
     });
     if (!order) throw new NotFoundException('Encomenda não encontrada');

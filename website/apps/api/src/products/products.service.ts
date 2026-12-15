@@ -4,6 +4,7 @@ import { CreateProductDto, UpdateProductDto } from './product.dto';
 import { isEbookProduct, isFreeEbook } from './free-ebook';
 import { buildBatchCatalogCsv, nextSku } from './batch-catalog';
 import { relatedIdsFor, normalizeSlugPt, withRelatedIds } from './product-slugs';
+import { PACK_INCLUDE, withPackComponents } from './pack-view';
 
 const RELATED_INCLUDE = { relatedTo: { select: { relatedId: true }, orderBy: { position: 'asc' as const } } };
 
@@ -17,9 +18,11 @@ function toPublic<T extends {
   ebookFileEn?: string | null;
   downloadUrl?: string | null;
   downloadUrlEn?: string | null;
+  guideFile?: string | null;
+  guideFileEn?: string | null;
   category?: { slug: string } | null;
 }>(product: T) {
-  const { ebookFile, ebookFileEn, downloadUrl, downloadUrlEn, ...rest } = product;
+  const { ebookFile, ebookFileEn, downloadUrl, downloadUrlEn, guideFile, guideFileEn, ...rest } = product;
   const free = isFreeEbook(product);
   // Os links de download só são públicos quando o ebook é gratuito
   const links = free ? { downloadUrl: downloadUrl ?? null, downloadUrlEn: downloadUrlEn ?? null } : {};
@@ -47,13 +50,13 @@ export class ProductsService {
         ...(active ? { active: true } : {}),
         ...(featured !== undefined ? { featured } : {}),
       },
-      include: { category: true, ...RELATED_INCLUDE },
+      include: { category: true, ...RELATED_INCLUDE, ...PACK_INCLUDE },
       // Destaques seguem a ordem definida no backoffice
       orderBy: featured
         ? [{ featuredOrder: 'asc' }, { createdAt: 'desc' }]
         : { createdAt: 'desc' },
     });
-    return products.map(withRelatedIds);
+    return products.map((p) => withPackComponents(withRelatedIds(p)));
   }
 
   /** Grava a ordem dos destaques: a posição no array passa a ser o featuredOrder. */
@@ -83,10 +86,10 @@ export class ProductsService {
   async findBySlug(slug: string) {
     const product = await this.prisma.product.findFirst({
       where:   { OR: [{ slug }, { slugPt: slug }] },
-      include: { category: true, variants: true, ...RELATED_INCLUDE },
+      include: { category: true, variants: true, ...RELATED_INCLUDE, ...PACK_INCLUDE },
     });
     if (!product) throw new NotFoundException('Produto não encontrado');
-    return withRelatedIds(product);
+    return withPackComponents(withRelatedIds(product));
   }
 
   async findById(id: string) {
@@ -99,14 +102,16 @@ export class ProductsService {
   }
 
   async create(data: CreateProductDto) {
-    const { relatedIds, slugPt, ...rest } = data;
+    const { relatedIds, packComponentIds, slugPt, ...rest } = data;
     const order = data.featured ? { featuredOrder: await this.nextFeaturedOrder() } : {};
     const sku = data.sku?.trim() || await this.generateSku();
     const slugPtData = slugPt !== undefined ? { slugPt: normalizeSlugPt(slugPt) } : {};
     await this.assertSlugsFree(null, rest.slug, slugPtData.slugPt);
     if (relatedIds !== undefined) await this.assertRelatedExist(relatedIdsFor('', relatedIds));
+    if (packComponentIds !== undefined) await this.assertPackComponents(null, packComponentIds);
     const product = await this.withSkuConflict(() => this.prisma.product.create({ data: { ...rest, ...slugPtData, sku, ...order } }));
     if (relatedIds !== undefined) await this.setRelated(product.id, relatedIds);
+    if (packComponentIds !== undefined) await this.setPackComponents(product.id, packComponentIds);
     return product;
   }
 
@@ -117,16 +122,18 @@ export class ProductsService {
       if (current && !current.featured) order = { featuredOrder: await this.nextFeaturedOrder() };
     }
     // SKU vazio na edição = manter o atual (a Batch identifica o artigo por ele)
-    const { sku, relatedIds, slugPt, ...rest } = data;
+    const { sku, relatedIds, packComponentIds, slugPt, ...rest } = data;
     const skuData = sku?.trim() ? { sku: sku.trim() } : {};
     const slugPtData = slugPt !== undefined ? { slugPt: normalizeSlugPt(slugPt) } : {};
     await this.assertSlugsFree(id, rest.slug, slugPtData.slugPt);
     // Validados antes de gravar: um erro nos relacionados não deixa o produto meio guardado
     if (relatedIds !== undefined) await this.assertRelatedExist(relatedIdsFor(id, relatedIds));
+    if (packComponentIds !== undefined) await this.assertPackComponents(id, packComponentIds);
     const product = await this.withSkuConflict(
       () => this.prisma.product.update({ where: { id }, data: { ...rest, ...slugPtData, ...skuData, ...order } }),
     );
     if (relatedIds !== undefined) await this.setRelated(id, relatedIds);
+    if (packComponentIds !== undefined) await this.setPackComponents(id, packComponentIds);
     return product;
   }
 
@@ -139,6 +146,32 @@ export class ProductsService {
         data: relatedIds.map((relatedId, position) => ({ productId, relatedId, position })),
       }),
     ]);
+  }
+
+  /** Substitui as cores de um pack; a posição no array é a ordem no seletor. */
+  private async setPackComponents(packId: string, ids: string[]) {
+    const componentIds = relatedIdsFor(packId, ids);
+    await this.prisma.$transaction([
+      this.prisma.packComponent.deleteMany({ where: { packId } }),
+      this.prisma.packComponent.createMany({
+        data: componentIds.map((componentId, position) => ({ packId, componentId, position })),
+      }),
+    ]);
+  }
+
+  /** As cores de um pack são produtos físicos normais (nem packs nem ebooks). */
+  private async assertPackComponents(packId: string | null, ids: string[]) {
+    const unique = relatedIdsFor(packId ?? '', ids);
+    const components = await this.prisma.product.findMany({
+      where:  { id: { in: unique } },
+      select: { packSize: true, ebookFile: true, ebookFileEn: true, category: { select: { slug: true } } },
+    });
+    if (components.length !== unique.length) {
+      throw new BadRequestException('As cores do pack contêm produtos inexistentes.');
+    }
+    if (components.some((c) => c.packSize || isEbookProduct(c))) {
+      throw new BadRequestException('As cores de um pack têm de ser produtos físicos (não podem ser packs nem ebooks).');
+    }
   }
 
   private async assertRelatedExist(ids: string[]) {
@@ -172,7 +205,7 @@ export class ProductsService {
   async exportBatchCsv(): Promise<string> {
     const products = await this.prisma.product.findMany({
       select: {
-        id: true, name: true, sku: true, price: true, images: true, ebookFile: true, ebookFileEn: true,
+        id: true, name: true, sku: true, price: true, images: true, ebookFile: true, ebookFileEn: true, packSize: true,
         category: { select: { slug: true } },
       },
       orderBy: { sku: 'asc' },

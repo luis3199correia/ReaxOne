@@ -29,6 +29,7 @@ export interface CatalogProduct {
   images: string[];
   ebookFile?: string | null;
   ebookFileEn?: string | null;
+  packSize?: number | null; // packs não vão para a Batch: seguem desdobrados em bolas
   category?: { slug?: string | null } | null;
 }
 
@@ -59,12 +60,13 @@ function imageUrl(path: string | undefined, siteUrl: string): string {
 
 /**
  * CSV para importar na Batch: só produtos físicos (os ebooks não são enviados),
- * ativos ou não — produtos de oferta também saem do armazém.
+ * ativos ou não — produtos de oferta também saem do armazém. Os packs ficam de
+ * fora: a Batch recebe as bolas de cada cor (ver orders/pack-contents.ts).
  */
 export function buildBatchCatalogCsv(products: CatalogProduct[], siteUrl = DEFAULT_SITE_URL): string {
   const base = siteUrl.replace(/\/+$/, '');
   const rows = products
-    .filter((p) => !isEbookProduct(p))
+    .filter((p) => !isEbookProduct(p) && !p.packSize)
     .map((p) => [
       p.sku ?? '',                     // BARCODE: o SKU, enquanto não houver EAN
       plainCatalogText(p.name),

@@ -7,6 +7,7 @@ import { UsersModule } from './users/users.module';
 import { ProductsModule } from './products/products.module';
 import { CategoriesModule } from './categories/categories.module';
 import { ContactModule } from './contact/contact.module';
+import { QuotesModule } from './quotes/quotes.module';
 import { OrdersModule } from './orders/orders.module';
 import { BatchModule } from './batch/batch.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -26,6 +27,7 @@ import { throttlerOptions } from './throttle.config';
     ProductsModule,
     CategoriesModule,
     ContactModule,
+    QuotesModule,
     OrdersModule,
     BatchModule,
     SettingsModule,

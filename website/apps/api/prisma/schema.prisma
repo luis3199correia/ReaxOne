@@ -92,6 +92,11 @@ model Product {
   downloadUrl   String? // link público de download (ebooks gratuitos) — PT
   downloadUrlEn String? // link público de download (ebooks gratuitos) — EN
   facturalusaItemId Int? // ID do artigo no Facturalusa (criado na primeira fatura)
+  // Pack para grupos (ex.: Pack Turma = 12 bolas): o cliente reparte as unidades
+  // pelas cores de `packComponents`; o stock e a Batch usam as bolas de cada cor.
+  packSize    Int?
+  guideFile   String?  // guia do pack (PDF no R2, enviado por email após o pagamento) — PT
+  guideFileEn String?  // idem — EN
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -105,6 +110,22 @@ model Product {
 
   relatedTo   ProductRelation[] @relation("ProductRelated")
   relatedFrom ProductRelation[] @relation("RelatedProduct")
+
+  packComponents PackComponent[] @relation("PackOf")
+  inPacks        PackComponent[] @relation("PackComponent")
+}
+
+// Cores (produtos) que entram num pack, pela ordem de `position`
+model PackComponent {
+  packId      String
+  componentId String
+  position    Int    @default(0)
+
+  pack      Product @relation("PackOf", fields: [packId], references: [id], onDelete: Cascade)
+  component Product @relation("PackComponent", fields: [componentId], references: [id], onDelete: Cascade)
+
+  @@id([packId, componentId])
+  @@index([componentId])
 }
 
 // Produtos relacionados escolhidos no backoffice, pela ordem de `position`
@@ -196,6 +217,8 @@ model OrderItem {
   quantity  Int
   size      String?
   isGift    Boolean @default(false) // oferta de uma promoção (preço 0)
+  // Pack: cores de UM pack, [{ productId, name, quantity }]; o total é × quantity
+  packContents Json?
 
   order   Order   @relation(fields: [orderId], references: [id])
   product Product @relation(fields: [productId], references: [id])
@@ -285,4 +308,23 @@ model GiftPromotionGift {
   product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@id([promotionId, productId])
+}
+
+// Pedido de orçamento (escolas, clubes, agrupamentos) — respondido à mão com uma pró-forma
+model QuoteRequest {
+  id             String   @id @default(cuid())
+  createdAt      DateTime @default(now())
+  entityType     String   // SCHOOL, CLUB, OTHER
+  entityName     String
+  nif            String?
+  contactName    String
+  email          String
+  phone          String?
+  quantity       Int
+  message        String?
+  handDelivery   Boolean  @default(false) // entrega em mão com aula de demonstração
+  locale         String   @default("pt")
+  status         String   @default("NEW") // NEW, ANSWERED, WON, LOST
+
+  @@index([createdAt])
 }
