@@ -458,12 +458,21 @@ export default function AdminProductsPage() {
   /* ── Save ── */
 
   async function handleSave() {
-    const price = parseFloat(form.price);
-    const stock = parseInt(form.stock, 10);
-    if (!form.name || isNaN(price) || isNaN(stock)) return;
     const packSize = parsePackSize(form.packSize);
     if (Number.isNaN(packSize)) {
       setSaveError(`O nº de bolas do pack tem de ser um número inteiro entre ${MIN_PACK_SIZE} e ${MAX_PACK_SIZE} (vazio = não é pack).`);
+      return;
+    }
+    const price = parseFloat(form.price);
+    // Pack: o stock não se edita — vem das bolas de cada cor (a API calcula-o)
+    const stock = packSize ? 0 : parseInt(form.stock, 10);
+    const missing = [
+      !form.name.trim() && 'nome',
+      isNaN(price) && 'preço',
+      isNaN(stock) && 'stock',
+    ].filter(Boolean);
+    if (missing.length > 0) {
+      setSaveError(`Preenche os campos obrigatórios: ${missing.join(', ')}.`);
       return;
     }
 
@@ -1002,14 +1011,17 @@ export default function AdminProductsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Stock *</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Stock {form.packSize.trim() ? <span className="text-gray-400 font-normal">(calculado pelas cores do pack)</span> : '*'}
+                  </label>
                   <input
                     type="number"
                     min="0"
-                    value={form.stock}
+                    value={form.packSize.trim() ? '' : form.stock}
                     onChange={(e) => handleField('stock', e.target.value)}
-                    className="input"
-                    placeholder="50"
+                    disabled={!!form.packSize.trim()}
+                    className="input disabled:bg-gray-100 disabled:text-gray-400"
+                    placeholder={form.packSize.trim() ? '—' : '50'}
                   />
                 </div>
 
