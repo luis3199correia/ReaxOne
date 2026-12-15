@@ -16,20 +16,27 @@ export default async function Hero({ locale, quoteHref }: HeroProps) {
   const t = await getTranslations('home');
 
   return (
-    <section className="relative min-h-[88vh] md:min-h-[640px] md:h-[90vh] flex items-end md:items-center overflow-hidden bg-brand-dark">
-      {/* Sem caras reconhecíveis: crianças de costas. Foco à direita (onde está a ação). */}
-      <Image
-        src="/images/hero/hero-turma-reacao-parede.jpg"
-        alt={t('hero_image_alt')}
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover object-[72%_center] md:object-center"
-      />
-      {/* Mobile: escurece de baixo para cima (texto em baixo); desktop: da esquerda */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 to-black/20 md:bg-gradient-to-r md:from-black/90 md:via-black/60 md:to-black/0" />
+    <section className="relative overflow-hidden bg-brand-dark md:flex md:items-center md:min-h-[640px] md:h-[90vh]">
+      {/*
+        Sem caras reconhecíveis: crianças de costas. A bola ReaxOne está junto à margem
+        direita (~93% da largura), por isso o recorte fica sempre encostado à direita.
+        Mobile: faixa quadrada no topo, centrada no rapaz e na bola; texto por baixo.
+        Desktop: imagem de fundo, metade esquerda livre para o texto.
+      */}
+      <div className="relative w-full aspect-square sm:aspect-[16/10] md:absolute md:inset-0 md:aspect-auto">
+        <Image
+          src="/images/hero/hero-turma-reacao-parede.jpg"
+          alt={t('hero_image_alt')}
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-right"
+        />
+        {/* Mobile: funde a foto com o fundo do texto; desktop: escurece da esquerda */}
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark via-brand-dark/10 to-transparent md:bg-gradient-to-r md:from-black/90 md:via-black/50 md:to-black/0" />
+      </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 w-full pt-40 pb-10 md:py-0">
+      <div className="relative z-10 max-w-7xl mx-auto px-6 w-full -mt-10 pb-10 md:mt-0 md:py-0">
         <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-10 items-end">
           <div className="max-w-2xl">
             <div className="mb-5 w-40 md:w-56">
