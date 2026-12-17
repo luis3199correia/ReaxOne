@@ -101,7 +101,13 @@
     "back_to_shop": "Loja",
     "product_not_found": "Produto não encontrado.",
     "see_all_shop": "Ver toda a loja",
-    "free": "Grátis"
+    "free": "Grátis",
+    "add": "Adicionar",
+    "added": "Adicionado",
+    "add_to_cart_named": "Adicionar {name} ao carrinho",
+    "decrease_qty": "Diminuir quantidade",
+    "increase_qty": "Aumentar quantidade",
+    "unavailable_now": "Indisponível de momento"
   },
   "cart": {
     "title": "Carrinho",

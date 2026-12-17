@@ -101,7 +101,13 @@
     "back_to_shop": "Shop",
     "product_not_found": "Product not found.",
     "see_all_shop": "View all products",
-    "free": "Free"
+    "free": "Free",
+    "add": "Add",
+    "added": "Added",
+    "add_to_cart_named": "Add {name} to cart",
+    "decrease_qty": "Decrease quantity",
+    "increase_qty": "Increase quantity",
+    "unavailable_now": "Currently unavailable"
   },
   "cart": {
     "title": "Cart",
