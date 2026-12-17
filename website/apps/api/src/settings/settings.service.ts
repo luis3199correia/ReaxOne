@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DEFAULT_PICKUP_WHATSAPP_MESSAGE, PICKUP_WHATSAPP_MESSAGE_MAX_LENGTH } from '../orders/pickup';
 
 export interface PublicSettings {
   whatsappNumber: string;
@@ -30,6 +31,8 @@ export interface PublicSettings {
   paymentGooglePayEnabled: boolean;
   paymentTransferEnabled: boolean;
   paymentCashEnabled: boolean; // só com levantamento
+  // Mensagem de WhatsApp para combinar o levantamento (campos {nome}, {saudacao}, {produtos}, {ref})
+  pickupWhatsappMessage: string;
 }
 
 type PaymentToggleField =
@@ -72,6 +75,7 @@ const KEYS = {
   paymentGooglePayEnabled: 'payment_google_pay_enabled',
   paymentTransferEnabled: 'payment_transfer_enabled',
   paymentCashEnabled: 'payment_cash_enabled',
+  pickupWhatsappMessage: 'pickup_whatsapp_message',
 } as const;
 
 const DEFAULTS: PublicSettings = {
@@ -99,6 +103,7 @@ const DEFAULTS: PublicSettings = {
   paymentGooglePayEnabled: true,
   paymentTransferEnabled: true,
   paymentCashEnabled: true,
+  pickupWhatsappMessage: DEFAULT_PICKUP_WHATSAPP_MESSAGE,
 };
 
 // '' limpa a data; qualquer outro valor tem de ser uma data válida (guardada normalizada em ISO)
@@ -165,6 +170,17 @@ function paymentEntries(dto: Partial<PublicSettings>, current: PublicSettings): 
   return entries;
 }
 
+/** Texto da mensagem de levantamento; vazio volta à mensagem por defeito. */
+function pickupMessageEntries(value: unknown): Array<[string, string]> {
+  if (value === undefined) return [];
+  if (typeof value !== 'string') throw new BadRequestException('Mensagem de WhatsApp do levantamento inválida.');
+  const text = value.trim();
+  if (text.length > PICKUP_WHATSAPP_MESSAGE_MAX_LENGTH) {
+    throw new BadRequestException(`A mensagem de WhatsApp do levantamento não pode ter mais de ${PICKUP_WHATSAPP_MESSAGE_MAX_LENGTH} caracteres.`);
+  }
+  return [[KEYS.pickupWhatsappMessage, text]];
+}
+
 function parseThreshold(value: string | undefined, fallback: number): number {
   const n = Number(value);
   return value !== undefined && value !== '' && Number.isFinite(n) && n >= 0 ? n : fallback;
@@ -204,6 +220,7 @@ export class SettingsService {
         field,
         map.has(KEYS[field]) ? map.get(KEYS[field]) === 'true' : DEFAULTS[field],
       ])) as Pick<PublicSettings, PaymentToggleField>,
+      pickupWhatsappMessage: map.get(KEYS.pickupWhatsappMessage) || DEFAULTS.pickupWhatsappMessage,
     };
   }
 
@@ -234,6 +251,7 @@ export class SettingsService {
     ));
     entries.push(...this.bannerEntries(dto, current));
     entries.push(...paymentEntries(dto, current));
+    entries.push(...pickupMessageEntries(dto.pickupWhatsappMessage));
 
     await Promise.all(
       entries.map(([key, value]) =>

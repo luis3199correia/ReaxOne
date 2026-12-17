@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/money';
 import { ChevronDown, ChevronUp, CheckCircle, Loader2, RefreshCw, XCircle, Trash2, AlertCircle, MessageCircle } from 'lucide-react';
-import { PICKUP_ADDRESS, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl, pickupWhatsappMessage } from '@/lib/pickup';
+import { DEFAULT_PICKUP_WHATSAPP_MESSAGE, PICKUP_ADDRESS, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl, pickupWhatsappMessage } from '@/lib/pickup';
 import OrderInvoice, { InvoiceFields, hasInvoice } from '@/components/admin/OrderInvoice';
 import OrderEbooks, { EbookFields } from '@/components/admin/OrderEbooks';
 import OrderShipment, { ShipmentFields } from '@/components/admin/OrderShipment';
@@ -106,6 +106,7 @@ export default function AdminEncomendas() {
   const [deleteError, setDeleteError] = useState('');
   const [bulkStatus, setBulkStatus] = useState('PENDING');
   const [bulkUpdating, setBulkUpdating] = useState(false);
+  const [pickupTemplate, setPickupTemplate] = useState(DEFAULT_PICKUP_WHATSAPP_MESSAGE);
 
   async function load() {
     setLoading(true);
@@ -120,7 +121,12 @@ export default function AdminEncomendas() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    api.get('/settings')
+      .then((res) => setPickupTemplate(res.data?.pickupWhatsappMessage || DEFAULT_PICKUP_WHATSAPP_MESSAGE))
+      .catch(() => { /* sem configurações: fica a mensagem por defeito */ });
+  }, []);
 
   async function confirmPayment(id: string) {
     setConfirming(id);
@@ -446,7 +452,7 @@ export default function AdminEncomendas() {
                                 </div>
 
                                 {order.shippingMethod === PICKUP_METHOD_ID && (
-                                  <PickupScheduling order={order} />
+                                  <PickupScheduling order={order} template={pickupTemplate} />
                                 )}
 
                                 {order.shippingMethod && order.shippingMethod !== PICKUP_METHOD_ID && (
@@ -601,9 +607,9 @@ export default function AdminEncomendas() {
 }
 
 // Levantamento: o cliente tem de ser contactado por WhatsApp para agendar a recolha
-function PickupScheduling({ order }: { order: Order }) {
+function PickupScheduling({ order, template }: { order: Order; template: string }) {
   const shortId = order.id.slice(-8).toUpperCase();
-  const url = customerWhatsappUrl(order.phone, pickupWhatsappMessage(order.firstName, shortId, order.items));
+  const url = customerWhatsappUrl(order.phone, pickupWhatsappMessage(order.firstName, shortId, order.items, template));
 
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">

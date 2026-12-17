@@ -1,5 +1,6 @@
 import { serverApiUrl } from './serverApi';
 import type { FreeShippingThresholds } from './shippingRates';
+import { DEFAULT_PICKUP_WHATSAPP_MESSAGE } from './pickup';
 
 export interface PublicSettings {
   whatsappNumber: string;
@@ -30,6 +31,8 @@ export interface PublicSettings {
   paymentGooglePayEnabled: boolean;
   paymentTransferEnabled: boolean;
   paymentCashEnabled: boolean; // só com levantamento
+  // Mensagem de WhatsApp para combinar o levantamento (campos {nome}, {saudacao}, {produtos}, {ref})
+  pickupWhatsappMessage: string;
 }
 
 // Usado apenas se a API estiver indisponível
@@ -58,6 +61,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   paymentGooglePayEnabled: true,
   paymentTransferEnabled: true,
   paymentCashEnabled: true,
+  pickupWhatsappMessage: DEFAULT_PICKUP_WHATSAPP_MESSAGE,
 };
 
 export interface BannerContent {

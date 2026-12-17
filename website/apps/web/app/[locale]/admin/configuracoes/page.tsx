@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import type { PublicSettings } from '@/lib/settings';
 import type { OnlineMethodKeys } from '@/lib/payments';
 import InvoicingSettingsCard from '@/components/admin/InvoicingSettingsCard';
+import { DEFAULT_PICKUP_WHATSAPP_MESSAGE, PICKUP_WHATSAPP_MESSAGE_MAX_LENGTH, pickupWhatsappMessage } from '@/lib/pickup';
 
 const EMPTY_FORM: PublicSettings = {
   whatsappNumber: '',
@@ -33,9 +34,19 @@ const EMPTY_FORM: PublicSettings = {
   paymentGooglePayEnabled: true,
   paymentTransferEnabled: true,
   paymentCashEnabled: true,
+  pickupWhatsappMessage: '',
 };
 
 const BANNER_TEXT_MAX_LENGTH = 300;
+
+// Exemplo usado na pré-visualização da mensagem de levantamento
+const PICKUP_PREVIEW_ITEMS = [{ name: 'Bola de Reação ReaxOne – Rosa Choque', quantity: 1 }];
+const PICKUP_MESSAGE_FIELDS: { field: string; description: string }[] = [
+  { field: '{nome}', description: 'primeiro nome do cliente' },
+  { field: '{saudacao}', description: 'bom dia, boa tarde ou boa noite (hora de Lisboa)' },
+  { field: '{produtos}', description: 'produtos da encomenda, ex.: 1 bola de reação Rosa Choque' },
+  { field: '{ref}', description: 'referência da encomenda, ex.: Z8C5KMNS' },
+];
 
 type PaymentToggleField =
   | 'paymentMbwayEnabled' | 'paymentMultibancoEnabled' | 'paymentCardEnabled' | 'paymentApplePayEnabled'
@@ -357,6 +368,49 @@ export default function AdminSettingsPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* WhatsApp do levantamento */}
+        <div className="card p-6">
+          <h2 className="text-lg font-semibold mb-1">WhatsApp do levantamento</h2>
+          <p className="text-sm text-gray-500 mb-4">
+            Mensagem que abre no botão &quot;Enviar WhatsApp ao cliente&quot; das encomendas com levantamento
+            e no link do email de nova encomenda.
+          </p>
+          <div className="space-y-3">
+            <textarea
+              className="input min-h-[220px] font-mono text-sm"
+              maxLength={PICKUP_WHATSAPP_MESSAGE_MAX_LENGTH}
+              value={form.pickupWhatsappMessage}
+              onChange={(e) => update('pickupWhatsappMessage', e.target.value)}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-gray-400">
+                {form.pickupWhatsappMessage.length}/{PICKUP_WHATSAPP_MESSAGE_MAX_LENGTH} caracteres. Se ficar vazio, usa a mensagem por defeito.
+              </p>
+              <button
+                type="button"
+                onClick={() => update('pickupWhatsappMessage', DEFAULT_PICKUP_WHATSAPP_MESSAGE)}
+                className="text-xs font-medium text-brand-primary hover:underline"
+              >
+                Repor mensagem por defeito
+              </button>
+            </div>
+            <div className="text-xs text-gray-500">
+              <p className="font-medium mb-1">Campos preenchidos automaticamente:</p>
+              <ul className="space-y-0.5">
+                {PICKUP_MESSAGE_FIELDS.map(({ field, description }) => (
+                  <li key={field}><code className="bg-gray-100 px-1 rounded">{field}</code> — {description}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-gray-500 mb-1">Pré-visualização</p>
+              <div className="bg-[#DCF8C6] text-sm text-gray-900 rounded-lg px-3 py-2 whitespace-pre-wrap">
+                {pickupWhatsappMessage('Marcelo', 'Z8C5KMNS', PICKUP_PREVIEW_ITEMS, form.pickupWhatsappMessage)}
+              </div>
+            </div>
           </div>
         </div>
 

@@ -5,8 +5,20 @@ export const PICKUP_PLACE = 'Clube SpinPadel';
 export const PICKUP_ADDRESS = 'Praça Clube, 2635-453 Rio de Mouro';
 export const PICKUP_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`SpinPadel, ${PICKUP_ADDRESS}`)}`;
 
-// Mensagem por defeito para combinar o levantamento com o cliente
-const PICKUP_MESSAGE_PLACE = 'Spin Padel, em Fitares';
+// Mensagem por defeito para combinar o levantamento com o cliente. O texto é configurável no
+// backoffice (Configurações → WhatsApp do levantamento) e aceita estes campos automáticos:
+//   {nome} primeiro nome · {saudacao} bom dia / boa tarde / boa noite · {produtos} itens · {ref} referência
+export const DEFAULT_PICKUP_WHATSAPP_MESSAGE = [
+  'Olá {nome}, {saudacao}! 👋',
+  'Sou o João, da ReaxOne®. Obrigado pela tua encomenda: {produtos} (ref. #{ref}) 🦈',
+  '',
+  'Escolheste levantamento, por isso vamos combinar a entrega. Posso entregar no Spin Padel, em Fitares. Que dia e hora te dão mais jeito?',
+  '',
+  'Qualquer dúvida, diz.',
+  'João · ReaxOne®',
+].join('\n');
+export const PICKUP_WHATSAPP_MESSAGE_MAX_LENGTH = 1000;
+
 const LISBON_TIMEZONE = 'Europe/Lisbon';
 const MORNING_END_HOUR = 12;
 const AFTERNOON_END_HOUR = 20;
@@ -36,18 +48,23 @@ function describeItems(items: PickupMessageItem[]): string {
   return `${lines.slice(0, -1).join(', ')} e ${lines[lines.length - 1]}`;
 }
 
-export function pickupWhatsappMessage(firstName: string, orderRef: string, items: PickupMessageItem[], now: Date = new Date()): string {
-  const products = describeItems(items);
-  const order = products ? `${products} (ref. #${orderRef})` : `ref. #${orderRef}`;
-  return [
-    `Olá ${firstName.trim()}, ${greetingFor(now)}! 👋`,
-    `Sou o João, da ReaxOne®. Obrigado pela tua encomenda: ${order} 🦈`,
-    '',
-    `Escolheste levantamento, por isso vamos combinar a entrega. Posso entregar no ${PICKUP_MESSAGE_PLACE}. Que dia e hora te dão mais jeito?`,
-    '',
-    'Qualquer dúvida, diz.',
-    'João · ReaxOne®',
-  ].join('\n');
+/** Preenche os campos {nome}, {saudacao}, {produtos} e {ref}; texto vazio usa a mensagem por defeito. */
+export function pickupWhatsappMessage(
+  firstName: string,
+  orderRef: string,
+  items: PickupMessageItem[],
+  template: string = DEFAULT_PICKUP_WHATSAPP_MESSAGE,
+  now: Date = new Date(),
+): string {
+  const values: Record<string, string> = {
+    nome: firstName.trim(),
+    saudacao: greetingFor(now),
+    produtos: describeItems(items),
+    ref: orderRef,
+  };
+  const text = template.trim() ? template : DEFAULT_PICKUP_WHATSAPP_MESSAGE;
+  return text.replace(/\{(nome|sauda[cç][aã]o|produtos|ref)\}/gi, (_, key: string) =>
+    values[key.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]);
 }
 
 // Link wa.me para contactar o cliente; números PT de 9 dígitos ganham o indicativo 351
