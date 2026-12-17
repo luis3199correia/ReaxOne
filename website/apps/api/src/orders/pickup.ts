@@ -8,10 +8,10 @@ export const PICKUP_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=
 export function pickupWhatsappMessage(firstName: string, orderRef: string): string {
   return [
     `Olá ${firstName.trim()}! `,
-    `Sou o João, da ReaxOne®! Obrigado pela tua encomenda: #${orderRef}. 🦈 O levantamento é no ${PICKUP_PLACE} (${PICKUP_ADDRESS}). Que dia e hora te dão jeito?`,
+    `Sou o João, da ReaxOne®︎! Obrigado pela tua encomenda: #${orderRef}. 🦈 O levantamento é no ${PICKUP_PLACE} (${PICKUP_ADDRESS}). Que dia e hora te dão jeito?`,
     '',
     'Qualquer dúvida, diz.',
-    'João • ReaxOne®',
+    'João • ReaxOne®︎',
   ].join('\n');
 }
 
