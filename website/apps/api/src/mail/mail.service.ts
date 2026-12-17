@@ -406,7 +406,7 @@ export class MailService {
     const frontendUrl  = process.env.FRONTEND_URL ?? 'https://reaxone.com';
     const isPickup     = order.shippingMethod === PICKUP_METHOD_ID;
     const scheduleUrl  = isPickup
-      ? customerWhatsappUrl(order.phone, pickupWhatsappMessage(order.firstName, shortId))
+      ? customerWhatsappUrl(order.phone, pickupWhatsappMessage(order.firstName, shortId, order.items))
       : null;
     const pickupRow    = isPickup
       ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Entrega</td><td style="padding:6px 0;"><strong>Levantamento — agendar com o cliente</strong>${scheduleUrl ? `<br><a href="${scheduleUrl}" style="color:#E8322A;">Enviar WhatsApp ao cliente →</a>` : ''}</td></tr>`

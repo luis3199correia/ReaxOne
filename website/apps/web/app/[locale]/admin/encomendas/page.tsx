@@ -603,7 +603,7 @@ export default function AdminEncomendas() {
 // Levantamento: o cliente tem de ser contactado por WhatsApp para agendar a recolha
 function PickupScheduling({ order }: { order: Order }) {
   const shortId = order.id.slice(-8).toUpperCase();
-  const url = customerWhatsappUrl(order.phone, pickupWhatsappMessage(order.firstName, shortId));
+  const url = customerWhatsappUrl(order.phone, pickupWhatsappMessage(order.firstName, shortId, order.items));
 
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
