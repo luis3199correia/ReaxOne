@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/money';
 import { ChevronDown, ChevronUp, CheckCircle, Loader2, RefreshCw, XCircle, Trash2, AlertCircle, MessageCircle } from 'lucide-react';
-import { PICKUP_ADDRESS, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl } from '@/lib/pickup';
+import { PICKUP_ADDRESS, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl, pickupWhatsappMessage } from '@/lib/pickup';
 import OrderInvoice, { InvoiceFields, hasInvoice } from '@/components/admin/OrderInvoice';
 import OrderEbooks, { EbookFields } from '@/components/admin/OrderEbooks';
 import OrderShipment, { ShipmentFields } from '@/components/admin/OrderShipment';
@@ -603,10 +603,7 @@ export default function AdminEncomendas() {
 // Levantamento: o cliente tem de ser contactado por WhatsApp para agendar a recolha
 function PickupScheduling({ order }: { order: Order }) {
   const shortId = order.id.slice(-8).toUpperCase();
-  const url = customerWhatsappUrl(
-    order.phone,
-    `Olá ${order.firstName}! Recebemos a sua encomenda #${shortId} na ReaxOne. O levantamento é no ${PICKUP_PLACE} (${PICKUP_ADDRESS}). Que dia e hora lhe dão jeito?`,
-  );
+  const url = customerWhatsappUrl(order.phone, pickupWhatsappMessage(order.firstName, shortId));
 
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">

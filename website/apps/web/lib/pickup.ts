@@ -5,6 +5,17 @@ export const PICKUP_PLACE = 'Clube SpinPadel';
 export const PICKUP_ADDRESS = 'Praça Clube, 2635-453 Rio de Mouro';
 export const PICKUP_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`SpinPadel, ${PICKUP_ADDRESS}`)}`;
 
+// Mensagem por defeito para combinar o levantamento com o cliente (admin → encomendas)
+export function pickupWhatsappMessage(firstName: string, orderRef: string): string {
+  return [
+    `Olá ${firstName.trim()}! `,
+    `Sou o João, da ReaxOne®️! Obrigado pela tua encomenda: #${orderRef}. 🦈 O levantamento é no ${PICKUP_PLACE} (${PICKUP_ADDRESS}). Que dia e hora te dão jeito?`,
+    '',
+    'Qualquer dúvida, diz.',
+    'João • ReaxOne®️',
+  ].join('\n');
+}
+
 // Link wa.me para contactar o cliente; números PT de 9 dígitos ganham o indicativo 351
 export function customerWhatsappUrl(phone: string, text?: string): string | null {
   let digits = (phone ?? '').replace(/\D/g, '');

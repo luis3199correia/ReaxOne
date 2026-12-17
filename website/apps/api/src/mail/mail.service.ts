@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Resend } from 'resend';
 import { SettingsService, PublicSettings } from '../settings/settings.service';
-import { PICKUP_ADDRESS, PICKUP_MAPS_URL, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl } from '../orders/pickup';
+import { PICKUP_ADDRESS, PICKUP_MAPS_URL, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl, pickupWhatsappMessage } from '../orders/pickup';
 import { GOOGLE_REVIEW_URL } from '../reviews/google-reviews';
 import { formatPrice } from '../common/money';
 
@@ -406,7 +406,7 @@ export class MailService {
     const frontendUrl  = process.env.FRONTEND_URL ?? 'https://reaxone.com';
     const isPickup     = order.shippingMethod === PICKUP_METHOD_ID;
     const scheduleUrl  = isPickup
-      ? customerWhatsappUrl(order.phone, `Olá ${order.firstName}! Recebemos a sua encomenda #${shortId} na ReaxOne. O levantamento é no ${PICKUP_PLACE} (${PICKUP_ADDRESS}). Que dia e hora lhe dão jeito?`)
+      ? customerWhatsappUrl(order.phone, pickupWhatsappMessage(order.firstName, shortId))
       : null;
     const pickupRow    = isPickup
       ? `<tr><td style="padding:6px 0;color:#888;font-size:13px;">Entrega</td><td style="padding:6px 0;"><strong>Levantamento — agendar com o cliente</strong>${scheduleUrl ? `<br><a href="${scheduleUrl}" style="color:#E8322A;">Enviar WhatsApp ao cliente →</a>` : ''}</td></tr>`
