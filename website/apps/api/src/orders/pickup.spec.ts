@@ -6,10 +6,10 @@ describe('pickupWhatsappMessage', () => {
 
     expect(message).toBe([
       'Olá Ana! ',
-      `Sou o João, da ReaxOne®️! Obrigado pela tua encomenda: #Z8C5KMNS. 🦈 O levantamento é no ${PICKUP_PLACE} (${PICKUP_ADDRESS}). Que dia e hora te dão jeito?`,
+      `Sou o João, da ReaxOne®! Obrigado pela tua encomenda: #Z8C5KMNS. 🦈 O levantamento é no ${PICKUP_PLACE} (${PICKUP_ADDRESS}). Que dia e hora te dão jeito?`,
       '',
       'Qualquer dúvida, diz.',
-      'João • ReaxOne®️',
+      'João • ReaxOne®',
     ].join('\n'));
   });
 });
