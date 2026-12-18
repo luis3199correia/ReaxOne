@@ -5,6 +5,7 @@ import { isEbookProduct, isFreeEbook } from './free-ebook';
 import { buildBatchCatalogCsv, nextSku } from './batch-catalog';
 import { relatedIdsFor, normalizeSlugPt, withRelatedIds } from './product-slugs';
 import { PACK_INCLUDE, withPackComponents } from './pack-view';
+import { frontendBaseUrl } from '../common/frontend-url';
 
 const RELATED_INCLUDE = { relatedTo: { select: { relatedId: true }, orderBy: { position: 'asc' as const } } };
 
@@ -210,7 +211,7 @@ export class ProductsService {
       },
       orderBy: { sku: 'asc' },
     });
-    return buildBatchCatalogCsv(products, process.env.FRONTEND_URL);
+    return buildBatchCatalogCsv(products, frontendBaseUrl());
   }
 
   private async generateSku(): Promise<string> {

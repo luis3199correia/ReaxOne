@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { IfthenpayClient } from '../payments/ifthenpay.client';
 import { GATEWAY_RETURN_PARAM, OnlineMethod, paymentDeadline, providerRefFor } from '../payments/ifthenpay.rules';
 import { orderStockLines } from './order-stock';
+import { frontendBaseUrl } from '../common/frontend-url';
 
 const EXPIRY_SWEEP_INTERVAL_MS = 5 * 60_000;
 const ONLINE_PAYMENT_METHODS: PaymentMethod[] = ['MBWAY', 'MULTIBANCO', 'CARD', 'APPLE_PAY', 'GOOGLE_PAY'];
@@ -150,7 +151,7 @@ export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
     orderId: string, orderRef: string, amount: number, description: string, method: OnlineMethod, lang: 'pt' | 'en',
   ): Promise<PaymentAction> {
     const config = this.ifthenpay.config;
-    const frontendUrl = (process.env.FRONTEND_URL ?? 'https://reaxone.com').replace(/\/+$/, '');
+    const frontendUrl = frontendBaseUrl();
     const confirmationPath = lang === 'en' ? '/en/checkout/confirmation' : '/pt/checkout/confirmacao';
     const methodParam = GATEWAY_RETURN_PARAM[method] ?? 'card';
     const accounts: Record<string, string> = {

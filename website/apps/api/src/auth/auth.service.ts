@@ -5,6 +5,7 @@ import { UsersService } from '../users/users.service';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { passwordFingerprint, tokenTtl } from './session.rules';
+import { frontendBaseUrl } from '../common/frontend-url';
 
 @Injectable()
 export class AuthService {
@@ -49,7 +50,7 @@ export class AuthService {
       { expiresIn: '15m' },
     );
 
-    const frontendUrl = process.env.FRONTEND_URL?.split(',')[0] || 'http://localhost:3000';
+    const frontendUrl = frontendBaseUrl('http://localhost:3000');
     const resetLink = `${frontendUrl}/pt/auth/reset?token=${token}`;
 
     try {

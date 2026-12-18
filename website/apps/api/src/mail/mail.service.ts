@@ -4,6 +4,7 @@ import { SettingsService, PublicSettings } from '../settings/settings.service';
 import { PICKUP_ADDRESS, PICKUP_MAPS_URL, PICKUP_METHOD_ID, PICKUP_PLACE, customerWhatsappUrl, pickupWhatsappMessage } from '../orders/pickup';
 import { GOOGLE_REVIEW_URL } from '../reviews/google-reviews';
 import { formatPrice } from '../common/money';
+import { frontendBaseUrl } from '../common/frontend-url';
 
 const PAYMENT_LABELS: Record<string, string> = {
   MBWAY:         'MB Way',
@@ -403,7 +404,7 @@ export class MailService {
 
     const shortId      = order.id.slice(-8).toUpperCase();
     const paymentLabel = PAYMENT_LABELS[order.paymentMethod ?? ''] ?? order.paymentMethod ?? '—';
-    const frontendUrl  = process.env.FRONTEND_URL ?? 'https://reaxone.com';
+    const frontendUrl  = frontendBaseUrl();
     const isPickup     = order.shippingMethod === PICKUP_METHOD_ID;
     const pickupText   = isPickup ? (await this.settingsService.getPublicSettings()).pickupWhatsappMessage : '';
     const scheduleUrl  = isPickup
@@ -470,7 +471,7 @@ export class MailService {
     const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
     if (!adminEmail || products.length === 0) return;
 
-    const frontendUrl = process.env.FRONTEND_URL ?? 'https://reaxone.com';
+    const frontendUrl = frontendBaseUrl();
     const names = products.map((p) => p.name);
     const listHtml = names.map((n) => `<li>${n}</li>`).join('');
 
@@ -506,7 +507,7 @@ export class MailService {
     const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
     if (!adminEmail) return;
     const shortId = order.id.slice(-8).toUpperCase();
-    const frontendUrl = process.env.FRONTEND_URL ?? 'https://reaxone.com';
+    const frontendUrl = frontendBaseUrl();
 
     const { error } = await this.resend.emails.send({
       from:    this.from,
